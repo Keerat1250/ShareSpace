@@ -12,10 +12,10 @@ public class Owner extends User {
     private double reputationRating;
     private int totalResourcesListed;
 
-    public Owner(String userId, String name, String email, String passwordHash, String phone,
+    public Owner(String userId, String name, String email, String encodedPassword, String phone,
                  String staffId, String department, String contactPreference,
                  double reputationRating, int totalResourcesListed) {
-        super(userId, name, email, passwordHash, phone, Role.OWNER);
+        super(userId, name, email, encodedPassword, phone, Role.OWNER);
         this.staffId = staffId != null ? staffId.trim().toUpperCase() : "";
         this.department = department != null ? department.trim() : "";
         this.contactPreference = contactPreference != null ? contactPreference.trim().toUpperCase() : "EMAIL";
@@ -41,7 +41,7 @@ public class Owner extends User {
 
         String normalizedEmail = email.trim().toLowerCase();
         String normName = normalizeName(name);
-        String passHash = hashPassword(password);
+        String encodedPass = encodePassword(password);
 
         String sql = "INSERT INTO users (user_id, name, email, password_hash, phone, role, status, " +
                 "staff_id, department, contact_preference, reputation_score, total_resources_listed) " +
@@ -52,13 +52,13 @@ public class Owner extends User {
                 throw new InvalidUserException("An account already exists with email: " + normalizedEmail);
             }
             String newId = generateNextId(conn, "OWN-");
-            Owner owner = new Owner(newId, normName, normalizedEmail, passHash, phone, staffId, department, contactPreference, 5.0, 0);
+            Owner owner = new Owner(newId, normName, normalizedEmail, encodedPass, phone, staffId, department, contactPreference, 5.0, 0);
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, owner.getUserId());
                 ps.setString(2, owner.getName());
                 ps.setString(3, owner.getEmail());
-                ps.setString(4, owner.getPasswordHash());
+                ps.setString(4, owner.getEncodedPassword());
                 ps.setString(5, owner.getPhone());
                 ps.setString(6, owner.getStaffId());
                 ps.setString(7, owner.getDepartment());

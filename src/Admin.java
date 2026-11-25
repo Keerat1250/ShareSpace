@@ -15,9 +15,9 @@ public class Admin extends User {
     private String privilegeLevel;
     private String department;
 
-    public Admin(String userId, String name, String email, String passwordHash, String phone,
+    public Admin(String userId, String name, String email, String encodedPassword, String phone,
                  String adminCode, String privilegeLevel, String department) {
-        super(userId, name, email, passwordHash, phone, Role.ADMIN);
+        super(userId, name, email, encodedPassword, phone, Role.ADMIN);
         this.adminCode = adminCode != null ? adminCode.trim() : "ADM-001";
         this.privilegeLevel = privilegeLevel != null ? privilegeLevel.trim() : "SUPER_ADMIN";
         this.department = department != null ? department.trim() : "Administration";

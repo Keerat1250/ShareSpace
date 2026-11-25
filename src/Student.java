@@ -13,10 +13,10 @@ public class Student extends User {
     private int activeBookingsCount;
     private double reputationScore;
 
-    public Student(String userId, String name, String email, String passwordHash, String phone,
+    public Student(String userId, String name, String email, String encodedPassword, String phone,
                    String rollNumber, String department, String academicYear,
                    int borrowLimit, int activeBookingsCount, double reputationScore) {
-        super(userId, name, email, passwordHash, phone, Role.STUDENT);
+        super(userId, name, email, encodedPassword, phone, Role.STUDENT);
         this.rollNumber = rollNumber != null ? rollNumber.trim().toUpperCase() : "";
         this.department = department != null ? department.trim() : "";
         this.academicYear = academicYear != null ? academicYear.trim() : "";
@@ -52,7 +52,7 @@ public class Student extends User {
 
         String normalizedEmail = email.trim().toLowerCase();
         String normName = normalizeName(name);
-        String passHash = hashPassword(password);
+        String encodedPass = encodePassword(password);
 
         String sql = "INSERT INTO users (user_id, name, email, password_hash, phone, role, status, " +
                 "roll_number, department, academic_year, borrow_limit, active_bookings_count, reputation_score) " +
@@ -63,13 +63,13 @@ public class Student extends User {
                 throw new InvalidUserException("An account already exists with email: " + normalizedEmail);
             }
             String newId = generateNextId(conn, "STU-");
-            Student student = new Student(newId, normName, normalizedEmail, passHash, phone, rollNumber, department, academicYear, 3, 0, 5.0);
+            Student student = new Student(newId, normName, normalizedEmail, encodedPass, phone, rollNumber, department, academicYear, 3, 0, 5.0);
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, student.getUserId());
                 ps.setString(2, student.getName());
                 ps.setString(3, student.getEmail());
-                ps.setString(4, student.getPasswordHash());
+                ps.setString(4, student.getEncodedPassword());
                 ps.setString(5, student.getPhone());
                 ps.setString(6, student.getRollNumber());
                 ps.setString(7, student.getDepartment());

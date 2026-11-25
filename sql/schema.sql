@@ -90,22 +90,30 @@ CREATE TABLE IF NOT EXISTS reports (
     utilization_rate DECIMAL(5, 2) NOT NULL,
     summary_content MEDIUMTEXT NOT NULL
 );
+SET FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE reports;
+TRUNCATE TABLE transactions;
+TRUNCATE TABLE bookings;
+TRUNCATE TABLE resources;
+TRUNCATE TABLE users;
+
+SET FOREIGN_KEY_CHECKS = 1;
 INSERT IGNORE INTO users (
     user_id, name, email, password_hash, phone, role, status,
     roll_number, department, academic_year, borrow_limit, active_bookings_count, reputation_score,
     staff_id, contact_preference, total_resources_listed, admin_code, privilege_level
 ) VALUES
-('ADM-100', 'Dr. Arvind Sharma', 'admin@sharespace.edu', '8ac8cebb95d5c965f9534b656bca14f0d44a929c1f7d0123f6529f492a071493', '9876543210', 'ADMIN', 'ACTIVE', NULL, 'Central Administration', NULL, 3, 0, 5.00, NULL, 'EMAIL', 0, 'ADM-SUPER-01', 'SUPER_ADMIN'),
-('OWN-101', 'Prof. Priya Nair', 'priya@college.edu', '2f1f7c99675d61022f481e2b3e3203a5bbb10f2510d4bc783886df69a53d1d4e', '9822334455', 'OWNER', 'ACTIVE', NULL, 'Electronics & Communication Engineering', NULL, 3, 0, 4.90, 'FAC-ECE-402', 'EMAIL', 3, NULL, NULL),
-('OWN-102', 'Amit Kumar', 'amit@college.edu', '2f1f7c99675d61022f481e2b3e3203a5bbb10f2510d4bc783886df69a53d1d4e', '9833445566', 'OWNER', 'ACTIVE', NULL, 'Central Media & Innovation Lab', NULL, 3, 0, 4.80, 'STAFF-MED-12', 'PHONE', 3, NULL, NULL),
-('OWN-103', 'Dr. Meera Iyer', 'meera@college.edu', '2f1f7c99675d61022f481e2b3e3203a5bbb10f2510d4bc783886df69a53d1d4e', '9811223344', 'OWNER', 'ACTIVE', NULL, 'Embedded Systems Lab', NULL, 3, 0, 4.95, 'FAC-EMB-208', 'EMAIL', 2, NULL, NULL),
-('OWN-104', 'Prof. Vikram Rao', 'vikram@college.edu', '2f1f7c99675d61022f481e2b3e3203a5bbb10f2510d4bc783886df69a53d1d4e', '9899887766', 'OWNER', 'ACTIVE', NULL, 'Physical Education & Mathematics', NULL, 3, 0, 4.75, 'FAC-GEN-115', 'EMAIL', 2, NULL, NULL),
-('STU-105', 'Rahul Verma', 'rahul@college.edu', '455068d7ee5c8fa276b4eb376d13ad097342fce933e2baaf56c780a7d078deb7', '9844556677', 'STUDENT', 'ACTIVE', 'CS2023-045', 'Computer Science & Engineering', '3rd Year', 3, 1, 4.90, NULL, 'EMAIL', 0, NULL, NULL),
-('STU-106', 'Sneha Patel', 'sneha@college.edu', '455068d7ee5c8fa276b4eb376d13ad097342fce933e2baaf56c780a7d078deb7', '9855667788', 'STUDENT', 'ACTIVE', 'ME2024-012', 'Mechanical Engineering', '2nd Year', 3, 1, 4.70, NULL, 'EMAIL', 0, NULL, NULL),
-('STU-107', 'Aarav Gupta', 'aarav@college.edu', '455068d7ee5c8fa276b4eb376d13ad097342fce933e2baaf56c780a7d078deb7', '9866778899', 'STUDENT', 'ACTIVE', 'EC2023-018', 'Electronics & Communication Engineering', '3rd Year', 3, 0, 4.60, NULL, 'EMAIL', 0, NULL, NULL),
-('STU-108', 'Kavya Nair', 'kavya@college.edu', '455068d7ee5c8fa276b4eb376d13ad097342fce933e2baaf56c780a7d078deb7', '9877889900', 'STUDENT', 'ACTIVE', 'BT2024-031', 'Biotechnology', '2nd Year', 3, 0, 4.85, NULL, 'EMAIL', 0, NULL, NULL),
-('STU-109', 'Rohan Sharma', 'rohan@college.edu', '455068d7ee5c8fa276b4eb376d13ad097342fce933e2baaf56c780a7d078deb7', '9888990011', 'STUDENT', 'ACTIVE', 'CE2022-009', 'Civil Engineering', '4th Year', 3, 0, 4.50, NULL, 'EMAIL', 0, NULL, NULL);
+('ADM-100', 'Dr. Arvind Sharma', 'admin@sharespace.edu', 'FirnsE678', '9876543210', 'ADMIN', 'ACTIVE', NULL, 'Central Administration', NULL, 3, 0, 5.00, NULL, 'EMAIL', 0, 'ADM-SUPER-01', 'SUPER_ADMIN'),
+('OWN-101', 'Prof. Priya Nair', 'priya@college.edu', 'T|sjwE678', '9822334455', 'OWNER', 'ACTIVE', NULL, 'Electronics & Communication Engineering', NULL, 3, 0, 4.90, 'FAC-ECE-402', 'EMAIL', 3, NULL, NULL),
+('OWN-102', 'Amit Kumar', 'amit@college.edu', 'T|sjwE678', '9833445566', 'OWNER', 'ACTIVE', NULL, 'Central Media & Innovation Lab', NULL, 3, 0, 4.80, 'STAFF-MED-12', 'PHONE', 3, NULL, NULL),
+('OWN-103', 'Dr. Meera Iyer', 'meera@college.edu', 'T|sjwE678', '9811223344', 'OWNER', 'ACTIVE', NULL, 'Embedded Systems Lab', NULL, 3, 0, 4.95, 'FAC-EMB-208', 'EMAIL', 2, NULL, NULL),
+('OWN-104', 'Prof. Vikram Rao', 'vikram@college.edu', 'T|sjwE678', '9899887766', 'OWNER', 'ACTIVE', NULL, 'Physical Education & Mathematics', NULL, 3, 0, 4.75, 'FAC-GEN-115', 'EMAIL', 2, NULL, NULL),
+('STU-105', 'Rahul Verma', 'rahul@college.edu', 'XyzijsyE678', '9844556677', 'STUDENT', 'ACTIVE', 'CS2023-045', 'Computer Science & Engineering', '3rd Year', 3, 1, 4.90, NULL, 'EMAIL', 0, NULL, NULL),
+('STU-106', 'Sneha Patel', 'sneha@college.edu', 'XyzijsyE678', '9855667788', 'STUDENT', 'ACTIVE', 'ME2024-012', 'Mechanical Engineering', '2nd Year', 3, 1, 4.70, NULL, 'EMAIL', 0, NULL, NULL),
+('STU-107', 'Aarav Gupta', 'aarav@college.edu', 'XyzijsyE678', '9866778899', 'STUDENT', 'ACTIVE', 'EC2023-018', 'Electronics & Communication Engineering', '3rd Year', 3, 0, 4.60, NULL, 'EMAIL', 0, NULL, NULL),
+('STU-108', 'Kavya Nair', 'kavya@college.edu', 'XyzijsyE678', '9877889900', 'STUDENT', 'ACTIVE', 'BT2024-031', 'Biotechnology', '2nd Year', 3, 0, 4.85, NULL, 'EMAIL', 0, NULL, NULL),
+('STU-109', 'Rohan Sharma', 'rohan@college.edu', 'XyzijsyE678', '9888990011', 'STUDENT', 'ACTIVE', 'CE2022-009', 'Civil Engineering', '4th Year', 3, 0, 4.50, NULL, 'EMAIL', 0, NULL, NULL);
 
 INSERT IGNORE INTO resources (
     resource_id, name, category, description, owner_id, owner_name,
