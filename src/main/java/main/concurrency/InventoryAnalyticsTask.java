@@ -9,11 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
-/**
- * InventoryAnalyticsTask
- * Milestone 4 requirement: Implements Callable to execute asynchronous analytics computations.
- * Calculates inventory volumes, availability ratios, and pending queue metrics.
- */
+
 public class InventoryAnalyticsTask implements Callable<Map<String, Object>> {
     private final List<Resource> resourceSnapshot;
     private final List<Booking> bookingSnapshot;

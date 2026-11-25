@@ -9,18 +9,6 @@ import main.model.ResourceCategory;
 import java.util.*;
 import java.util.function.Consumer;
 
-/**
- * ResourceManager
- * Central engine demonstrating Milestone 2 Collections Framework requirements:
- * - ArrayList: Order-preserving master storage for campus equipment.
- * - HashMap: Key-indexed O(1) direct lookup by unique Resource ID.
- * - HashSet: Ensures uniqueness and prevents duplicate resource registration.
- * - Iterator: Forward sequential traversal of inventory.
- * - ListIterator: Bidirectional traversal and in-place element replacement.
- * - Comparable: Natural alphabetical ordering.
- * - Comparator: Flexible sorting by Name, Price, Category, and Availability.
- * - Top 5 Records: Extraction of leading resources by inventory volume and price.
- */
 public class ResourceManager {
     private final List<Resource> resourceList;         // ArrayList implementation
     private final Map<String, Resource> resourceIdMap;  // HashMap implementation

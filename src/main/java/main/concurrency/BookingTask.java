@@ -1,13 +1,6 @@
 package main.concurrency;
 
-/**
- * BookingTask
- * Milestone 3 requirement: Implements Runnable to execute concurrent reservation requests.
- * Demonstrates:
- * - Runnable contract.
- * - Thread.currentThread().getName().
- * - Proper interruption handling.
- */
+
 public class BookingTask implements Runnable {
     private final SlotManager slotManager;
     private final String studentName;

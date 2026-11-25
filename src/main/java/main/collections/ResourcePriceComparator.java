@@ -8,7 +8,7 @@ public class ResourcePriceComparator implements Comparator<Resource> {
     private final boolean ascending;
 
     public ResourcePriceComparator() {
-        this(true); // Default: Lowest price first
+        this(true); 
     }
 
     public ResourcePriceComparator(boolean ascending) {

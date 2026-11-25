@@ -7,12 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 
-/**
- * ExecutorAnalyticsService
- * Milestone 4 requirement: Executor Framework demonstration using
- * ExecutorService, fixed thread pool, Callable, Future, Future.get(),
- * shutdown(), and awaitTermination().
- */
+
 public class ExecutorAnalyticsService {
     private final ExecutorService executor;
 
@@ -25,17 +20,13 @@ public class ExecutorAnalyticsService {
         this.executor = Executors.newFixedThreadPool(poolSize > 0 ? poolSize : 3);
     }
 
-    /**
-     * Submits a Callable task to the ExecutorService and returns a Future.
-     */
+    
     public Future<Map<String, Object>> submitAnalyticsTask(List<Resource> resources, List<Booking> bookings) {
         InventoryAnalyticsTask task = new InventoryAnalyticsTask(resources, bookings);
         return executor.submit(task);
     }
 
-    /**
-     * Demonstrates complete Future lifecycle: submission, isDone(), get(), and shutdown.
-     */
+    
     public Map<String, Object> executeAndRetrieveMetrics(List<Resource> resources, List<Booking> bookings)
             throws InterruptedException, ExecutionException, TimeoutException {
 
@@ -45,9 +36,7 @@ public class ExecutorAnalyticsService {
         return future.get(5, TimeUnit.SECONDS);
     }
 
-    /**
-     * Clean shutdown and termination handling.
-     */
+    
     public boolean shutdown(long timeoutSeconds) {
         executor.shutdown(); // Stop accepting new tasks
         try {

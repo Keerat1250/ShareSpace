@@ -6,10 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * BookingConsumer
- * Milestone 4 requirement: Consumer thread removing requests from queue and processing them.
- */
+
 public class BookingConsumer implements Runnable {
     private final BookingQueue queue;
     private final int expectedCount;

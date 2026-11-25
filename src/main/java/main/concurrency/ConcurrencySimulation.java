@@ -5,14 +5,7 @@ import main.util.ConsoleFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * ConcurrencySimulation
- * Milestone 3 requirement: Orchestrates the concurrent booking simulation.
- * SCENARIO:
- * Resource has only 2 available units. 5 student threads contend simultaneously.
- * Demonstrates start(), join(), sleep(), interrupt(), Thread.currentThread().getName(),
- * critical section synchronization, and race condition prevention.
- */
+
 public class ConcurrencySimulation {
 
     public static class SimulationResult {
@@ -26,10 +19,7 @@ public class ConcurrencySimulation {
         public boolean raceConditionOccurred;
     }
 
-    /**
-     * Executes the synchronized reservation simulation.
-     * Guaranteed result: 2 successful, 3 unsuccessful, final quantity 0.
-     */
+    
     public static SimulationResult runSynchronizedSimulation(String resourceId, String resourceName, int initialSlots) {
         SlotManager manager = new SlotManager(resourceId, resourceName, initialSlots);
         String[] students = {
@@ -77,9 +67,7 @@ public class ConcurrencySimulation {
         return result;
     }
 
-    /**
-     * Executes unsynchronized simulation demonstrating the race condition.
-     */
+    
     public static SimulationResult runUnsynchronizedSimulation(String resourceId, String resourceName, int initialSlots) {
         SlotManager manager = new SlotManager(resourceId, resourceName, initialSlots);
         String[] students = {

@@ -3,10 +3,7 @@ package main.collections;
 import main.model.Resource;
 import java.util.Comparator;
 
-/**
- * ResourceNameComparator
- * Milestone 2 requirement: Custom Comparator sorting resources alphabetically by name.
- */
+
 public class ResourceNameComparator implements Comparator<Resource> {
     private final boolean ascending;
 

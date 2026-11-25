@@ -6,10 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * BookingProducer
- * Milestone 4 requirement: Producer thread receiving and queuing booking requests.
- */
+
 public class BookingProducer implements Runnable {
     private final BookingQueue queue;
     private final List<Booking> requestsToSubmit;
