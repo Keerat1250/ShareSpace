@@ -12,14 +12,15 @@ import java.util.regex.Pattern;
 
 /**
  * Abstract base class for all ShareSpace users (Student, Owner, Admin).
- * Contains shared user attributes, validation, ASCII +5 password encoding/decoding, and user JDBC operations.
+ * Contains shared attributes, input validation, reversible +5 ASCII character-shift
+ * password encoding/decoding for academic demonstration, and user JDBC operations.
  */
 public abstract class User {
     public enum Role {
         STUDENT, OWNER, ADMIN
     }
 
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,15}$");
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9]{10,13}$");
 
     protected String userId;
@@ -29,9 +30,11 @@ public abstract class User {
     protected String phone;
     protected Role role;
     protected String status;
+    protected String department;
     protected LocalDateTime createdAt;
 
-    public User(String userId, String name, String email, String encodedPassword, String phone, Role role) {
+    public User(String userId, String name, String email, String encodedPassword,
+                String phone, Role role, String department) {
         this.userId = userId != null ? userId.trim() : "";
         this.name = name != null ? name.trim() : "";
         this.email = email != null ? email.trim().toLowerCase() : "";
@@ -39,6 +42,7 @@ public abstract class User {
         this.phone = phone != null ? phone.trim() : "";
         this.role = role;
         this.status = "ACTIVE";
+        this.department = department != null ? department.trim() : "";
         this.createdAt = LocalDateTime.now();
     }
 
@@ -53,6 +57,7 @@ public abstract class User {
     public String getPhone() { return phone; }
     public Role getRole() { return role; }
     public String getStatus() { return status; }
+    public String getDepartment() { return department; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setPhone(String phone) {
@@ -63,6 +68,10 @@ public abstract class User {
         this.status = status != null ? status.trim().toUpperCase() : "ACTIVE";
     }
 
+    public void setDepartment(String department) {
+        if (department != null) this.department = department.trim();
+    }
+
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
@@ -71,7 +80,7 @@ public abstract class User {
         return "ACTIVE".equalsIgnoreCase(this.status);
     }
 
-    // --- Validation & Password Helpers ---
+    // --- Validation & Reversible +5 Character-Shift Encoding ---
 
     public static boolean isValidEmail(String email) {
         return email != null && EMAIL_PATTERN.matcher(email.trim()).matches();
@@ -99,7 +108,7 @@ public abstract class User {
     }
 
     /**
-     * Encodes a password by shifting each character's ASCII/Unicode value by +5.
+     * Reversible academic encoding: shifts each character forward by +5.
      */
     public static String encodePassword(String password) {
         if (password == null) {
@@ -107,14 +116,13 @@ public abstract class User {
         }
         StringBuilder encoded = new StringBuilder();
         for (int i = 0; i < password.length(); i++) {
-            char ch = password.charAt(i);
-            encoded.append((char) (ch + 5));
+            encoded.append((char) (password.charAt(i) + 5));
         }
         return encoded.toString();
     }
 
     /**
-     * Decodes a stored password by shifting each character's ASCII/Unicode value by -5.
+     * Reversible academic decoding: shifts each character backward by -5.
      */
     public static String decodePassword(String encodedPassword) {
         if (encodedPassword == null) {
@@ -122,8 +130,7 @@ public abstract class User {
         }
         StringBuilder decoded = new StringBuilder();
         for (int i = 0; i < encodedPassword.length(); i++) {
-            char ch = encodedPassword.charAt(i);
-            decoded.append((char) (ch - 5));
+            decoded.append((char) (encodedPassword.charAt(i) - 5));
         }
         return decoded.toString();
     }
@@ -171,6 +178,7 @@ public abstract class User {
     }
 
     public static User findById(String userId) throws SQLException {
+        if (userId == null) return null;
         String sql = "SELECT * FROM users WHERE user_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -186,7 +194,7 @@ public abstract class User {
 
     public static List<User> findAll() throws SQLException {
         List<User> users = new ArrayList<>();
-        Set<String> seenEmails = new HashSet<>(); // Ensures unique email tracking
+        Set<String> seenEmails = new HashSet<>();
         String sql = "SELECT * FROM users ORDER BY created_at ASC";
 
         try (Connection conn = DBConnection.getConnection();
@@ -226,17 +234,25 @@ public abstract class User {
     }
 
     protected static String generateNextId(Connection conn, String prefix) throws SQLException {
-        int max = 104;
-        String sql = "SELECT user_id FROM users";
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String uid = rs.getString("user_id");
-                if (uid != null) {
-                    String digits = uid.replaceAll("\\D", "");
-                    if (!digits.isEmpty()) {
-                        int num = Integer.parseInt(digits);
-                        if (num > max) max = num;
+        int max = 100;
+        String[] queries = {
+                "SELECT user_id AS id FROM users FOR UPDATE",
+                "SELECT owner_id AS id FROM resources",
+                "SELECT student_id AS id FROM bookings",
+                "SELECT owner_id AS id FROM bookings",
+                "SELECT recorded_by AS id FROM transactions"
+        };
+        for (String sql : queries) {
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String uid = rs.getString("id");
+                    if (uid != null && uid.startsWith(prefix)) {
+                        String digits = uid.replaceAll("\\D", "");
+                        if (!digits.isEmpty()) {
+                            int num = Integer.parseInt(digits);
+                            if (num > max) max = num;
+                        }
                     }
                 }
             }
@@ -249,9 +265,10 @@ public abstract class User {
         String userId = rs.getString("user_id");
         String name = rs.getString("name");
         String email = rs.getString("email");
-        String encodedPassword = rs.getString("password_hash");
+        String encodedPassword = rs.getString("password_encoded");
         String phone = rs.getString("phone");
         String status = rs.getString("status");
+        String department = rs.getString("department");
         Timestamp ts = rs.getTimestamp("created_at");
         LocalDateTime created = ts != null ? ts.toLocalDateTime() : LocalDateTime.now();
 
@@ -259,25 +276,14 @@ public abstract class User {
         if (role == Role.STUDENT) {
             int borrowLimit = rs.getObject("borrow_limit") != null ? rs.getInt("borrow_limit") : 3;
             int activeCount = rs.getObject("active_bookings_count") != null ? rs.getInt("active_bookings_count") : 0;
-            double rep = rs.getObject("reputation_score") != null ? rs.getDouble("reputation_score") : 5.0;
             user = new Student(
                     userId, name, email, encodedPassword, phone,
-                    rs.getString("roll_number"), rs.getString("department"), rs.getString("academic_year"),
-                    borrowLimit, activeCount, rep
+                    rs.getString("roll_number"), department, borrowLimit, activeCount
             );
         } else if (role == Role.OWNER) {
-            double rep = rs.getObject("reputation_score") != null ? rs.getDouble("reputation_score") : 5.0;
-            int totalListed = rs.getObject("total_resources_listed") != null ? rs.getInt("total_resources_listed") : 0;
-            user = new Owner(
-                    userId, name, email, encodedPassword, phone,
-                    rs.getString("staff_id"), rs.getString("department"), rs.getString("contact_preference"),
-                    rep, totalListed
-            );
+            user = new Owner(userId, name, email, encodedPassword, phone, department);
         } else {
-            user = new Admin(
-                    userId, name, email, encodedPassword, phone,
-                    rs.getString("admin_code"), rs.getString("privilege_level"), rs.getString("department")
-            );
+            user = new Admin(userId, name, email, encodedPassword, phone, department);
         }
 
         user.setStatus(status);

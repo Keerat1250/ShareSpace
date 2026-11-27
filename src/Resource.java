@@ -21,10 +21,6 @@ public class Resource implements Eligible, Comparable<Resource> {
         LAPTOPS, CAMERAS, PROJECTORS, BOOKS, LAB_EQUIPMENT, SPORTS, STUDY_SPACES, OTHER
     }
 
-    public enum Condition {
-        NEW, EXCELLENT, GOOD, FAIR
-    }
-
     private String resourceId;
     private String name;
     private Category category;
@@ -34,14 +30,12 @@ public class Resource implements Eligible, Comparable<Resource> {
     private int totalQuantity;
     private int availableQuantity;
     private String location;
-    private Condition condition;
-    private boolean requiresApproval;
     private double pricePerDay;
     private LocalDateTime createdAt;
 
     public Resource(String resourceId, String name, Category category, String description,
                     String ownerId, String ownerName, int totalQuantity, int availableQuantity,
-                    String location, Condition condition, boolean requiresApproval, double pricePerDay) {
+                    String location, double pricePerDay) {
         this.resourceId = resourceId != null ? resourceId.trim() : "";
         this.name = name != null ? name.trim() : "";
         this.category = category != null ? category : Category.OTHER;
@@ -51,8 +45,6 @@ public class Resource implements Eligible, Comparable<Resource> {
         this.totalQuantity = Math.max(0, totalQuantity);
         this.availableQuantity = Math.max(0, availableQuantity);
         this.location = location != null ? location.trim() : "";
-        this.condition = condition != null ? condition : Condition.GOOD;
-        this.requiresApproval = requiresApproval;
         this.pricePerDay = Math.max(0.0, pricePerDay);
         this.createdAt = LocalDateTime.now();
     }
@@ -66,8 +58,6 @@ public class Resource implements Eligible, Comparable<Resource> {
     public int getTotalQuantity() { return totalQuantity; }
     public int getAvailableQuantity() { return availableQuantity; }
     public String getLocation() { return location; }
-    public Condition getCondition() { return condition; }
-    public boolean isRequiresApproval() { return requiresApproval; }
     public double getPricePerDay() { return pricePerDay; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
@@ -84,15 +74,7 @@ public class Resource implements Eligible, Comparable<Resource> {
         if (student == null || !student.isActive()) {
             return false;
         }
-        if (student.getActiveBookingsCount() >= student.getBorrowLimit()) {
-            return false;
-        }
-        // High-value equipment requires a minimum reputation score of 3.0
-        if ((category == Category.CAMERAS || category == Category.LAB_EQUIPMENT)
-                && student.getReputationScore() < 3.0) {
-            return false;
-        }
-        return true;
+        return student.getActiveBookingsCount() < student.getBorrowLimit();
     }
 
     @Override
@@ -108,10 +90,8 @@ public class Resource implements Eligible, Comparable<Resource> {
         System.out.println("Category    : " + category);
         System.out.println("Owner       : " + ownerName + " (" + ownerId + ")");
         System.out.println("Location    : " + location);
-        System.out.println("Condition   : " + condition);
         System.out.println("Availability: " + availableQuantity + " / " + totalQuantity);
-        System.out.printf("Daily Rate  : %s%n", pricePerDay > 0 ? String.format("$%.2f", pricePerDay) : "Free");
-        System.out.println("Approval    : " + (requiresApproval ? "Owner Approval Required" : "Standard"));
+        System.out.printf("Daily Rate  : %s%n", pricePerDay > 0 ? String.format("₹%.2f/day", pricePerDay) : "Free");
         System.out.println("Description : " + description);
         System.out.println("--------------------------------------------------");
     }
@@ -120,7 +100,7 @@ public class Resource implements Eligible, Comparable<Resource> {
 
     public static List<Resource> sortByName(List<Resource> list) {
         List<Resource> copy = new ArrayList<>(list);
-        Collections.sort(copy); // Uses Comparable<Resource>
+        Collections.sort(copy);
         return copy;
     }
 
@@ -157,13 +137,19 @@ public class Resource implements Eligible, Comparable<Resource> {
 
     // --- Database Operations ---
 
+    private static final String BASE_SELECT =
+            "SELECT r.*, u.name AS owner_name FROM resources r " +
+            "JOIN users u ON r.owner_id = u.user_id ";
+
     public static Resource addResource(String name, Category category, String description,
-                                       String ownerId, String ownerName, int totalQuantity,
-                                       String location, Condition condition, boolean requiresApproval,
-                                       double pricePerDay)
+                                       String ownerId, int totalQuantity,
+                                       String location, double pricePerDay)
             throws InvalidResourceException {
         if (name == null || name.trim().isEmpty()) {
             throw new InvalidResourceException("Resource name cannot be empty.");
+        }
+        if (ownerId == null || ownerId.trim().isEmpty()) {
+            throw new InvalidResourceException("Owner ID cannot be empty.");
         }
         if (totalQuantity <= 0) {
             throw new InvalidResourceException("Total quantity must be at least 1.");
@@ -172,19 +158,20 @@ public class Resource implements Eligible, Comparable<Resource> {
             throw new InvalidResourceException("Price per day cannot be negative.");
         }
 
-        String insertSql = "INSERT INTO resources (resource_id, name, category, description, owner_id, owner_name, " +
-                "total_quantity, available_quantity, location, item_condition, requires_approval, price_per_day) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        String updateOwnerSql = "UPDATE users SET total_resources_listed = COALESCE(total_resources_listed, 0) + 1 WHERE user_id = ?";
+        String cleanOwnerId = ownerId.trim();
+        String insertSql = "INSERT INTO resources (resource_id, name, category, description, owner_id, " +
+                "total_quantity, available_quantity, location, price_per_day) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         Connection conn = null;
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
+            String authoritativeOwnerName = validateActiveOwner(conn, cleanOwnerId);
             String newId = generateNextId(conn);
-            Resource res = new Resource(newId, name, category, description, ownerId, ownerName,
-                    totalQuantity, totalQuantity, location, condition, requiresApproval, pricePerDay);
+            Resource res = new Resource(newId, name, category, description, cleanOwnerId, authoritativeOwnerName,
+                    totalQuantity, totalQuantity, location, pricePerDay);
 
             try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
                 ps.setString(1, res.getResourceId());
@@ -192,19 +179,11 @@ public class Resource implements Eligible, Comparable<Resource> {
                 ps.setString(3, res.getCategory().name());
                 ps.setString(4, res.getDescription());
                 ps.setString(5, res.getOwnerId());
-                ps.setString(6, res.getOwnerName());
-                ps.setInt(7, res.getTotalQuantity());
-                ps.setInt(8, res.getAvailableQuantity());
-                ps.setString(9, res.getLocation());
-                ps.setString(10, res.getCondition().name());
-                ps.setBoolean(11, res.isRequiresApproval());
-                ps.setDouble(12, res.getPricePerDay());
+                ps.setInt(6, res.getTotalQuantity());
+                ps.setInt(7, res.getAvailableQuantity());
+                ps.setString(8, res.getLocation());
+                ps.setDouble(9, res.getPricePerDay());
                 ps.executeUpdate();
-            }
-
-            try (PreparedStatement psOwner = conn.prepareStatement(updateOwnerSql)) {
-                psOwner.setString(1, ownerId);
-                psOwner.executeUpdate();
             }
 
             conn.commit();
@@ -212,6 +191,9 @@ public class Resource implements Eligible, Comparable<Resource> {
         } catch (SQLException e) {
             rollbackQuietly(conn);
             throw new InvalidResourceException("Database error adding resource: " + e.getMessage(), e);
+        } catch (InvalidResourceException e) {
+            rollbackQuietly(conn);
+            throw e;
         } finally {
             closeConnection(conn);
         }
@@ -219,7 +201,7 @@ public class Resource implements Eligible, Comparable<Resource> {
 
     public static Resource findById(String resourceId) throws SQLException {
         if (resourceId == null) return null;
-        String sql = "SELECT * FROM resources WHERE resource_id = ?";
+        String sql = BASE_SELECT + "WHERE r.resource_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, resourceId.trim());
@@ -233,45 +215,34 @@ public class Resource implements Eligible, Comparable<Resource> {
     }
 
     public static List<Resource> findAll() throws SQLException {
-        return queryList("SELECT * FROM resources ORDER BY name ASC", null);
+        return queryList(BASE_SELECT + "ORDER BY r.resource_id ASC", null);
     }
 
     public static List<Resource> findAvailable() throws SQLException {
-        return queryList("SELECT * FROM resources WHERE available_quantity > 0 ORDER BY name ASC", null);
+        return queryList(BASE_SELECT + "WHERE r.available_quantity > 0 ORDER BY r.resource_id ASC", null);
     }
 
     public static List<Resource> findByOwner(String ownerId) throws SQLException {
-        String sql = "SELECT * FROM resources WHERE owner_id = ? ORDER BY name ASC";
-        List<Resource> list = new ArrayList<>();
+        return queryList(BASE_SELECT + "WHERE r.owner_id = ? ORDER BY r.resource_id ASC", ownerId.trim());
+    }
+
+    public static int countByOwner(String ownerId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM resources WHERE owner_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ownerId.trim());
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(mapRow(rs));
-                }
+                return rs.next() ? rs.getInt(1) : 0;
             }
         }
-        return list;
     }
 
     public static List<Resource> findByCategory(Category category) throws SQLException {
-        String sql = "SELECT * FROM resources WHERE category = ? ORDER BY name ASC";
-        List<Resource> list = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, category.name());
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(mapRow(rs));
-                }
-            }
-        }
-        return list;
+        return queryList(BASE_SELECT + "WHERE r.category = ? ORDER BY r.resource_id ASC", category.name());
     }
 
     public static List<Resource> search(String keyword) throws SQLException {
-        String sql = "SELECT * FROM resources WHERE LOWER(name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(location) LIKE ? ORDER BY name ASC";
+        String sql = BASE_SELECT + "WHERE LOWER(r.name) LIKE ? OR LOWER(r.description) LIKE ? OR LOWER(r.location) LIKE ? ORDER BY r.resource_id ASC";
         String pattern = "%" + keyword.trim().toLowerCase() + "%";
         List<Resource> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
@@ -288,19 +259,18 @@ public class Resource implements Eligible, Comparable<Resource> {
         return list;
     }
 
-    public static void updateDetails(String resourceId, String description, Condition condition,
+    public static void updateDetails(String resourceId, String description,
                                      String location, double pricePerDay) throws InvalidResourceException {
         if (pricePerDay < 0) {
             throw new InvalidResourceException("Price per day cannot be negative.");
         }
-        String sql = "UPDATE resources SET description = ?, item_condition = ?, location = ?, price_per_day = ? WHERE resource_id = ?";
+        String sql = "UPDATE resources SET description = ?, location = ?, price_per_day = ? WHERE resource_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, description.trim());
-            ps.setString(2, condition.name());
-            ps.setString(3, location.trim());
-            ps.setDouble(4, pricePerDay);
-            ps.setString(5, resourceId.trim());
+            ps.setString(2, location.trim());
+            ps.setDouble(3, pricePerDay);
+            ps.setString(4, resourceId.trim());
             if (ps.executeUpdate() == 0) {
                 throw new InvalidResourceException("Resource not found: " + resourceId);
             }
@@ -337,51 +307,105 @@ public class Resource implements Eligible, Comparable<Resource> {
         }
     }
 
-    public static void deleteResource(String resourceId) throws InvalidResourceException {
+    public static void updateOwner(String resourceId, String newOwnerId) throws InvalidResourceException {
+        if (resourceId == null || resourceId.trim().isEmpty()) {
+            throw new InvalidResourceException("Resource ID cannot be empty.");
+        }
+        if (newOwnerId == null || newOwnerId.trim().isEmpty()) {
+            throw new InvalidResourceException("New owner ID cannot be empty.");
+        }
+
+        String cleanResId = resourceId.trim();
+        String cleanNewOwnerId = newOwnerId.trim();
+
         try {
-            if (Booking.hasActiveBookingsForResource(resourceId)) {
-                throw new InvalidResourceException("Cannot delete resource with PENDING or APPROVED bookings.");
+            if (Booking.hasActiveBookingsForResource(cleanResId)) {
+                throw new InvalidResourceException("Cannot reassign owner while resource has PENDING or APPROVED bookings.");
             }
         } catch (SQLException e) {
             throw new InvalidResourceException("Database error checking active bookings: " + e.getMessage(), e);
         }
 
-        String selectOwnerSql = "SELECT owner_id FROM resources WHERE resource_id = ? FOR UPDATE";
-        String deleteSql = "DELETE FROM resources WHERE resource_id = ?";
-        String decOwnerSql = "UPDATE users SET total_resources_listed = GREATEST(0, COALESCE(total_resources_listed, 0) - 1) WHERE user_id = ?";
+        String selectResSql = "SELECT owner_id FROM resources WHERE resource_id = ? FOR UPDATE";
+        String updateResSql = "UPDATE resources SET owner_id = ? WHERE resource_id = ?";
 
         Connection conn = null;
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
-            String ownerId = null;
-            try (PreparedStatement psSel = conn.prepareStatement(selectOwnerSql)) {
-                psSel.setString(1, resourceId.trim());
+            try (PreparedStatement psSel = conn.prepareStatement(selectResSql)) {
+                psSel.setString(1, cleanResId);
                 try (ResultSet rs = psSel.executeQuery()) {
-                    if (rs.next()) ownerId = rs.getString("owner_id");
+                    if (!rs.next()) {
+                        throw new InvalidResourceException("Resource not found: " + cleanResId);
+                    }
                 }
             }
-            if (ownerId == null) {
-                throw new InvalidResourceException("Resource not found: " + resourceId);
-            }
 
-            try (PreparedStatement psDel = conn.prepareStatement(deleteSql)) {
-                psDel.setString(1, resourceId.trim());
-                psDel.executeUpdate();
-            }
+            validateActiveOwner(conn, cleanNewOwnerId);
 
-            try (PreparedStatement psDec = conn.prepareStatement(decOwnerSql)) {
-                psDec.setString(1, ownerId);
-                psDec.executeUpdate();
+            try (PreparedStatement psUpd = conn.prepareStatement(updateResSql)) {
+                psUpd.setString(1, cleanNewOwnerId);
+                psUpd.setString(2, cleanResId);
+                psUpd.executeUpdate();
             }
 
             conn.commit();
         } catch (SQLException e) {
             rollbackQuietly(conn);
-            throw new InvalidResourceException("Database error deleting resource: " + e.getMessage(), e);
+            throw new InvalidResourceException("Database error updating resource owner: " + e.getMessage(), e);
+        } catch (InvalidResourceException e) {
+            rollbackQuietly(conn);
+            throw e;
         } finally {
             closeConnection(conn);
+        }
+    }
+
+    public static void deleteResource(String resourceId) throws InvalidResourceException {
+        try {
+            if (Booking.hasActiveBookingsForResource(resourceId)) {
+                throw new InvalidResourceException("Cannot delete resource with PENDING or APPROVED bookings.");
+            }
+            if (Booking.hasAnyBookingsForResource(resourceId)) {
+                throw new InvalidResourceException("Cannot delete resource with existing booking history.");
+            }
+        } catch (SQLException e) {
+            throw new InvalidResourceException("Database error checking bookings: " + e.getMessage(), e);
+        }
+
+        String deleteSql = "DELETE FROM resources WHERE resource_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement psDel = conn.prepareStatement(deleteSql)) {
+            psDel.setString(1, resourceId.trim());
+            if (psDel.executeUpdate() == 0) {
+                throw new InvalidResourceException("Resource not found: " + resourceId);
+            }
+        } catch (SQLException e) {
+            throw new InvalidResourceException("Database error deleting resource: " + e.getMessage(), e);
+        }
+    }
+
+    private static String validateActiveOwner(Connection conn, String ownerId)
+            throws SQLException, InvalidResourceException {
+        String sql = "SELECT name, role, status FROM users WHERE user_id = ? FOR UPDATE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, ownerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new InvalidResourceException("Owner account does not exist: " + ownerId);
+                }
+                String role = rs.getString("role");
+                if (!"OWNER".equalsIgnoreCase(role)) {
+                    throw new InvalidResourceException("User " + ownerId + " is not a Resource Owner (role: " + role + ").");
+                }
+                String status = rs.getString("status");
+                if (!"ACTIVE".equalsIgnoreCase(status)) {
+                    throw new InvalidResourceException("Owner account " + ownerId + " is " + status + " and cannot be assigned resources.");
+                }
+                return rs.getString("name");
+            }
         }
     }
 
@@ -400,8 +424,8 @@ public class Resource implements Eligible, Comparable<Resource> {
     }
 
     private static String generateNextId(Connection conn) throws SQLException {
-        int max = 206;
-        try (PreparedStatement ps = conn.prepareStatement("SELECT resource_id FROM resources");
+        int max = 200;
+        try (PreparedStatement ps = conn.prepareStatement("SELECT resource_id FROM resources FOR UPDATE");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String rid = rs.getString("resource_id");
@@ -419,7 +443,6 @@ public class Resource implements Eligible, Comparable<Resource> {
 
     private static Resource mapRow(ResultSet rs) throws SQLException {
         Category cat = Category.valueOf(rs.getString("category"));
-        Condition cond = Condition.valueOf(rs.getString("item_condition"));
         Resource r = new Resource(
                 rs.getString("resource_id"),
                 rs.getString("name"),
@@ -430,8 +453,6 @@ public class Resource implements Eligible, Comparable<Resource> {
                 rs.getInt("total_quantity"),
                 rs.getInt("available_quantity"),
                 rs.getString("location"),
-                cond,
-                rs.getBoolean("requires_approval"),
                 rs.getDouble("price_per_day")
         );
         Timestamp ts = rs.getTimestamp("created_at");

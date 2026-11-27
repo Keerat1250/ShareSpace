@@ -11,21 +11,12 @@ import java.util.Map;
  * Administrator model and executive platform report persistence.
  */
 public class Admin extends User {
-    private String adminCode;
-    private String privilegeLevel;
-    private String department;
 
-    public Admin(String userId, String name, String email, String encodedPassword, String phone,
-                 String adminCode, String privilegeLevel, String department) {
-        super(userId, name, email, encodedPassword, phone, Role.ADMIN);
-        this.adminCode = adminCode != null ? adminCode.trim() : "ADM-001";
-        this.privilegeLevel = privilegeLevel != null ? privilegeLevel.trim() : "SUPER_ADMIN";
-        this.department = department != null ? department.trim() : "Administration";
+    public Admin(String userId, String name, String email, String encodedPassword,
+                 String phone, String department) {
+        super(userId, name, email, encodedPassword, phone, Role.ADMIN,
+                (department != null && !department.trim().isEmpty()) ? department : "Administration");
     }
-
-    public String getAdminCode() { return adminCode; }
-    public String getPrivilegeLevel() { return privilegeLevel; }
-    public String getDepartment() { return department; }
 
     public String generateAndSaveReport() throws SQLException {
         List<User> users = User.findAll();
@@ -51,9 +42,13 @@ public class Admin extends User {
         double utilizationRate = totalUnits > 0 ? ((double) checkedOutUnits / totalUnits) * 100.0 : 0.0;
 
         Map<String, Integer> statusCounts = new HashMap<>();
+        int paidCount = 0;
         for (Booking b : bookings) {
             String key = b.getStatus().name();
             statusCounts.put(key, statusCounts.getOrDefault(key, 0) + 1);
+            if (b.getPaymentStatus() == Booking.PaymentStatus.PAID) {
+                paidCount++;
+            }
         }
 
         StringBuilder sb = new StringBuilder();
@@ -76,24 +71,23 @@ public class Admin extends User {
           .append(" | APPROVED=").append(statusCounts.getOrDefault("APPROVED", 0))
           .append(" | RETURNED=").append(statusCounts.getOrDefault("RETURNED", 0))
           .append(" | REJECTED=").append(statusCounts.getOrDefault("REJECTED", 0))
-          .append(" | CANCELLED=").append(statusCounts.getOrDefault("CANCELLED", 0)).append("\n");
+          .append(" | CANCELLED=").append(statusCounts.getOrDefault("CANCELLED", 0))
+          .append(" | PAID=").append(paidCount).append("\n");
         sb.append("==================================================\n");
 
         String summary = sb.toString();
         String reportId = "RPT-" + System.currentTimeMillis();
-        String sql = "INSERT INTO reports (report_id, report_type, generated_by, total_users, " +
-                "total_resources, total_bookings, utilization_rate, summary_content) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO reports (report_id, generated_by, total_users, " +
+                "total_resources, total_bookings, summary_content) VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, reportId);
-            ps.setString(2, "EXECUTIVE_SUMMARY");
-            ps.setString(3, this.userId);
-            ps.setInt(4, users.size());
-            ps.setInt(5, resources.size());
-            ps.setInt(6, bookings.size());
-            ps.setDouble(7, utilizationRate);
-            ps.setString(8, summary);
+            ps.setString(2, this.userId);
+            ps.setInt(3, users.size());
+            ps.setInt(4, resources.size());
+            ps.setInt(5, bookings.size());
+            ps.setString(6, summary);
             ps.executeUpdate();
         }
         return summary;
@@ -106,14 +100,13 @@ public class Admin extends User {
         System.out.println("User ID         : " + userId);
         System.out.println("Name            : " + name);
         System.out.println("Email           : " + email);
-        System.out.println("Admin Code      : " + adminCode);
-        System.out.println("Privilege Level : " + privilegeLevel);
         System.out.println("Department      : " + department);
+        System.out.println("Status          : " + status);
         System.out.println("--------------------------------------------------");
     }
 
     @Override
     public String getRoleSummary() {
-        return String.format("Admin Code: %s | Level: %s", adminCode, privilegeLevel);
+        return String.format("Dept: %s | System Administrator", department);
     }
 }

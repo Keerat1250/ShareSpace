@@ -18,9 +18,7 @@ public class Main {
         System.out.println("   SHARESPACE - College Resource Sharing System   ");
         System.out.println("==================================================");
 
-        if (DBConnection.testConnection()) {
-            System.out.println("  [INFO] Connected to MySQL (" + DBConnection.getDbUrl() + ")");
-        } else {
+        if (!DBConnection.testConnection()) {
             System.out.println("  [ERROR] MySQL connection failed: " + DBConnection.getLastError());
             if (!DBConnection.isPropertiesConfigured()) {
                 System.out.println("  [ERROR] Configure database.properties (see database.properties.example).");
@@ -85,20 +83,17 @@ public class Main {
         String name = readText("Full Name", false);
         String email = readEmail("University Email");
         String password = readPassword("Create Password (min 6 chars)", 6);
-        String phone = readText("Phone Number", false);
+        String phone = readPhone("Phone Number (10-13 digits)");
 
         try {
             if (roleChoice == 1) {
                 String roll = readText("Roll Number", false);
                 String dept = readText("Department", false);
-                String year = readText("Academic Year (e.g. 2nd Year)", false);
-                Student s = Student.register(name, email, password, phone, roll, dept, year);
+                Student s = Student.register(name, email, password, phone, roll, dept);
                 System.out.println("  [SUCCESS] Student registered! User ID: " + s.getUserId());
             } else {
-                String staffId = readText("Staff / Faculty ID", false);
-                String dept = readText("Department / Lab", false);
-                String pref = readText("Preferred Contact (EMAIL/PHONE)", false);
-                Owner o = Owner.register(name, email, password, phone, staffId, dept, pref);
+                String dept = readText("Department", false);
+                Owner o = Owner.register(name, email, password, phone, dept);
                 System.out.println("  [SUCCESS] Resource Owner registered! User ID: " + o.getUserId());
             }
         } catch (InvalidUserException e) {
@@ -156,7 +151,7 @@ public class Main {
     private static void showAbout() {
         System.out.println("ABOUT SHARESPACE");
         System.out.println("ShareSpace connects college students with faculty/lab resource owners.");
-        System.out.println("Data is stored permanently in MySQL using JDBC and PreparedStatements.");
+        System.out.println("All prices are in INR (₹) and payments are collected offline in CASH.");
         pause();
     }
 
@@ -167,7 +162,6 @@ public class Main {
     private static void studentMenu(Student student) {
         boolean active = true;
         while (active) {
-            // Reload latest student data (e.g. active booking count) from MySQL
             try {
                 User fresh = User.findById(student.getUserId());
                 if (fresh instanceof Student) {
@@ -224,7 +218,7 @@ public class Main {
                     returnStudentBooking(student);
                     break;
                 case 10:
-                    viewUserTransactions(student.getUserId());
+                    viewStudentTransactions(student.getUserId());
                     break;
                 case 0:
                     active = false;
@@ -242,9 +236,8 @@ public class Main {
             return;
         }
         String dept = readText("New Department (" + student.getDepartment() + ")", true);
-        String year = readText("New Academic Year (" + student.getAcademicYear() + ")", true);
         try {
-            student.updateProfile(phone, dept, year);
+            student.updateProfile(phone, dept);
             System.out.println("  [SUCCESS] Profile updated in database.");
         } catch (InvalidUserException e) {
             System.out.println("  [ERROR] " + e.getMessage());
@@ -288,10 +281,12 @@ public class Main {
                 System.out.println("  [ERROR] Resource not found.");
             } else {
                 r.displayDetails();
-                if (r.isEligible(student)) {
+                if (!r.isAvailable()) {
+                    System.out.println("  [WARNING] Availability: OUT OF STOCK (0 available).");
+                } else if (r.isEligible(student)) {
                     System.out.println("  [INFO] Eligibility: ELIGIBLE to borrow.");
                 } else {
-                    System.out.println("  [WARNING] Eligibility: NOT ELIGIBLE (check limit/reputation).");
+                    System.out.println("  [WARNING] Eligibility: NOT ELIGIBLE (borrow limit reached or account inactive).");
                 }
             }
         } catch (SQLException e) {
@@ -310,9 +305,30 @@ public class Main {
                 return;
             }
             r.displayDetails();
+            if (!r.isAvailable()) {
+                System.out.println("  [ERROR] Resource is currently out of stock.");
+                pause();
+                return;
+            }
+            if (!r.isEligible(student)) {
+                System.out.println("  [ERROR] You are not eligible to borrow this resource (borrow limit reached or account inactive).");
+                pause();
+                return;
+            }
+
             int days = readInt("Duration in days", 1, 30);
-            LocalDate startDate = readDate("Start Date");
+            LocalDate startDate = readFutureOrTodayDate("Start Date");
             String purpose = readText("Academic Purpose", false);
+
+            double bookingAmount = Math.round(r.getPricePerDay() * days * 100.0) / 100.0;
+            System.out.printf("%n  Calculated Booking Amount: ₹%.2f (₹%.2f/day x %d days)%n",
+                    bookingAmount, r.getPricePerDay(), days);
+            System.out.println("  Payment Mode             : Offline CASH (Status starts as UNPAID)");
+            if (!readYesNo("Confirm booking request?")) {
+                System.out.println("  [INFO] Booking request cancelled.");
+                pause();
+                return;
+            }
 
             Booking b = Booking.createRequest(student, r, startDate, days, purpose);
             System.out.println("  [SUCCESS] Booking request submitted! ID: " + b.getBookingId());
@@ -325,8 +341,7 @@ public class Main {
 
     private static void viewStudentBookings(Student student) {
         try {
-            List<Booking> list = Booking.findByStudent(student.getUserId());
-            printBookings(list);
+            printBookings(Booking.findByStudent(student.getUserId()));
         } catch (SQLException e) {
             System.out.println("  [ERROR] Could not load bookings: " + e.getMessage());
         }
@@ -355,11 +370,11 @@ public class Main {
         pause();
     }
 
-    private static void viewUserTransactions(String userId) {
+    private static void viewStudentTransactions(String studentId) {
         try {
-            List<String> txns = Booking.getTransactionsByUser(userId);
+            List<String> txns = Booking.getTransactionsByStudent(studentId);
             if (txns.isEmpty()) {
-                System.out.println("  [INFO] No transactions found.");
+                System.out.println("  [INFO] No cash payment transactions found.");
             } else {
                 for (String row : txns) {
                     System.out.println("  " + row);
@@ -399,9 +414,11 @@ public class Main {
             System.out.println("8.  Approve Booking Request");
             System.out.println("9.  Reject Booking Request");
             System.out.println("10. View All My Booking History");
+            System.out.println("11. Record Cash Payment");
+            System.out.println("12. View My Cash Transactions");
             System.out.println("0.  Logout");
 
-            int choice = readInt("Enter choice", 0, 10);
+            int choice = readInt("Enter choice", 0, 12);
             System.out.println();
 
             switch (choice) {
@@ -436,6 +453,12 @@ public class Main {
                 case 10:
                     viewOwnerBookingHistory(owner);
                     break;
+                case 11:
+                    recordCashPaymentFlow(owner.getUserId());
+                    break;
+                case 12:
+                    viewOwnerTransactions(owner.getUserId());
+                    break;
                 case 0:
                     active = false;
                     break;
@@ -452,9 +475,8 @@ public class Main {
             return;
         }
         String dept = readText("New Department (" + owner.getDepartment() + ")", true);
-        String pref = readText("New Contact Preference (" + owner.getContactPreference() + ")", true);
         try {
-            owner.updateProfile(phone, dept, pref);
+            owner.updateProfile(phone, dept);
             System.out.println("  [SUCCESS] Profile updated in database.");
         } catch (InvalidUserException e) {
             System.out.println("  [ERROR] " + e.getMessage());
@@ -465,16 +487,14 @@ public class Main {
     private static void addOwnerResource(Owner owner) {
         String name = readText("Resource Name", false);
         Resource.Category category = chooseCategory();
-        String description = readText("Description", false);
+        String description = readText("Short Description", false);
         int qty = readInt("Total Quantity", 1, 500);
         String location = readText("Location", false);
-        Resource.Condition condition = chooseCondition();
-        boolean reqApproval = readYesNo("Require approval before checkout?");
-        double price = readDouble("Daily Fee ($0.00 for free)", 0.0, 5000.0);
+        double price = readDouble("Daily Fee in INR (₹0.00 for free)", 0.0, 50000.0);
 
         try {
-            Resource r = Resource.addResource(name, category, description, owner.getUserId(), owner.getName(),
-                    qty, location, condition, reqApproval, price);
+            Resource r = Resource.addResource(name, category, description, owner.getUserId(),
+                    qty, location, price);
             System.out.println("  [SUCCESS] Resource added! ID: " + r.getResourceId());
         } catch (InvalidResourceException e) {
             System.out.println("  [ERROR] " + e.getMessage());
@@ -500,18 +520,17 @@ public class Main {
                 pause();
                 return;
             }
-            System.out.println("1. Update Description / Condition / Location / Price");
+            System.out.println("1. Update Description / Location / Daily Price (INR)");
             System.out.println("2. Update Total Quantity");
             int ch = readInt("Choice", 1, 2);
 
             if (ch == 1) {
                 String desc = readText("New Description (blank to keep)", true);
                 if (desc.isEmpty()) desc = r.getDescription();
-                Resource.Condition cond = chooseCondition();
                 String loc = readText("New Location (blank to keep)", true);
                 if (loc.isEmpty()) loc = r.getLocation();
-                double price = readDouble("New Daily Fee", 0.0, 5000.0);
-                Resource.updateDetails(resId, desc, cond, loc, price);
+                double price = readDouble("New Daily Fee (₹)", 0.0, 50000.0);
+                Resource.updateDetails(resId, desc, loc, price);
             } else {
                 System.out.println("Current: " + r.getAvailableQuantity() + " / " + r.getTotalQuantity());
                 int newTotal = readInt("New Total Quantity", 0, 500);
@@ -554,10 +573,9 @@ public class Main {
 
     private static void approveOwnerRequest(Owner owner) {
         String bookingId = readText("Enter Booking ID to approve", false);
-        String remarks = readText("Approval Remarks (optional)", true);
         try {
-            Booking.approveBooking(bookingId, owner.getUserId(), remarks);
-            System.out.println("  [SUCCESS] Booking approved and inventory updated.");
+            Booking.approveBooking(bookingId, owner.getUserId());
+            System.out.println("  [SUCCESS] Booking approved and inventory updated. Payment status remains UNPAID until cash is collected.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -566,9 +584,8 @@ public class Main {
 
     private static void rejectOwnerRequest(Owner owner) {
         String bookingId = readText("Enter Booking ID to reject", false);
-        String reason = readText("Rejection Reason", false);
         try {
-            Booking.rejectBooking(bookingId, owner.getUserId(), reason);
+            Booking.rejectBooking(bookingId, owner.getUserId());
             System.out.println("  [SUCCESS] Booking rejected.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
@@ -585,6 +602,39 @@ public class Main {
         pause();
     }
 
+    private static void viewOwnerTransactions(String ownerId) {
+        try {
+            List<String> txns = Booking.getTransactionsByOwner(ownerId);
+            if (txns.isEmpty()) {
+                System.out.println("  [INFO] No cash payment transactions found.");
+            } else {
+                for (String row : txns) {
+                    System.out.println("  " + row);
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("  [ERROR] Could not load transactions: " + e.getMessage());
+        }
+        pause();
+    }
+
+    private static void recordCashPaymentFlow(String recorderUserId) {
+        String bookingId = readText("Enter Booking ID for cash payment", false);
+        try {
+            Booking b = Booking.findById(bookingId);
+            if (b != null) {
+                System.out.printf("  Booking %s | Status: %s | Payment: %s | Expected Amount: ₹%.2f%n",
+                        b.getBookingId(), b.getStatus(), b.getPaymentStatus(), b.getBookingAmount());
+            }
+            double amount = readDouble("Enter cash amount received (₹)", 0.0, 500000.0);
+            String txnId = Booking.recordCashPayment(bookingId, recorderUserId, amount);
+            System.out.println("  [SUCCESS] Cash payment recorded! Transaction ID: " + txnId + " | Payment Status: PAID");
+        } catch (SQLException | BookingException e) {
+            System.out.println("  [ERROR] Cash payment failed: " + e.getMessage());
+        }
+        pause();
+    }
+
     // =========================================================================
     // ADMIN MENU
     // =========================================================================
@@ -593,18 +643,19 @@ public class Main {
         boolean active = true;
         while (active) {
             System.out.println("\nADMIN DASHBOARD - " + admin.getName());
-            System.out.println("1. View All Users");
-            System.out.println("2. Activate / Suspend User");
-            System.out.println("3. View All Resources");
-            System.out.println("4. Remove Resource");
-            System.out.println("5. View All Bookings");
-            System.out.println("6. View All Transactions");
-            System.out.println("7. Generate & Save Executive Report");
-            System.out.println("8. Run Concurrency Demo (Threads, Producer-Consumer, Executor)");
-            System.out.println("9. Check MySQL Database Status");
-            System.out.println("0. Logout");
+            System.out.println("1.  View All Users");
+            System.out.println("2.  Activate / Suspend User");
+            System.out.println("3.  View All Resources");
+            System.out.println("4.  Remove Resource");
+            System.out.println("5.  View All Bookings");
+            System.out.println("6.  View All Transactions");
+            System.out.println("7.  Generate & Save Executive Report");
+            System.out.println("8.  Run Concurrency Demo (Threads, Producer-Consumer, Executor)");
+            System.out.println("9.  Check MySQL Database Status");
+            System.out.println("10. Record Cash Payment");
+            System.out.println("0.  Logout");
 
-            int choice = readInt("Enter choice", 0, 9);
+            int choice = readInt("Enter choice", 0, 10);
             System.out.println();
 
             switch (choice) {
@@ -630,11 +681,14 @@ public class Main {
                 case 4:
                     String resId = readText("Enter Resource ID to remove", false);
                     try {
-                        if (readYesNo("Confirm removal of " + resId + "?")) {
+                        Resource target = Resource.findById(resId);
+                        if (target == null) {
+                            System.out.println("  [ERROR] Resource not found: " + resId);
+                        } else if (readYesNo("Confirm removal of " + target.getName() + " (" + resId + ")?")) {
                             Resource.deleteResource(resId);
                             System.out.println("  [SUCCESS] Resource removed.");
                         }
-                    } catch (InvalidResourceException e) {
+                    } catch (SQLException | InvalidResourceException e) {
                         System.out.println("  [ERROR] " + e.getMessage());
                     }
                     pause();
@@ -674,6 +728,9 @@ public class Main {
                     }
                     pause();
                     break;
+                case 10:
+                    recordCashPaymentFlow(admin.getUserId());
+                    break;
                 case 0:
                     active = false;
                     break;
@@ -697,8 +754,8 @@ public class Main {
     }
 
     private static void adminViewBookings() {
-        System.out.println("1. All  2. PENDING  3. APPROVED  4. RETURNED");
-        int ch = readInt("Filter", 1, 4);
+        System.out.println("1. All  2. PENDING  3. APPROVED  4. RETURNED  5. REJECTED  6. CANCELLED");
+        int ch = readInt("Filter", 1, 6);
         try {
             List<Booking> all = Booking.findAll();
             List<Booking> filtered = new ArrayList<>();
@@ -706,7 +763,9 @@ public class Main {
                 if (ch == 1
                         || (ch == 2 && b.getStatus() == Booking.Status.PENDING)
                         || (ch == 3 && b.getStatus() == Booking.Status.APPROVED)
-                        || (ch == 4 && b.getStatus() == Booking.Status.RETURNED)) {
+                        || (ch == 4 && b.getStatus() == Booking.Status.RETURNED)
+                        || (ch == 5 && b.getStatus() == Booking.Status.REJECTED)
+                        || (ch == 6 && b.getStatus() == Booking.Status.CANCELLED)) {
                     filtered.add(b);
                 }
             }
@@ -737,11 +796,11 @@ public class Main {
             return;
         }
         for (Resource r : resources) {
-            System.out.printf("  [%s] %s | %s | Qty: %d/%d | %s | Loc: %s | Owner: %s%n",
+            System.out.printf("  [%s] %s | %s | Qty: %d/%d | %s | Loc: %s | Owner: %s (%s)%n",
                     r.getResourceId(), r.getName(), r.getCategory(),
                     r.getAvailableQuantity(), r.getTotalQuantity(),
-                    r.getPricePerDay() > 0 ? String.format("$%.2f/day", r.getPricePerDay()) : "Free",
-                    r.getLocation(), r.getOwnerName());
+                    r.getPricePerDay() > 0 ? String.format("₹%.2f/day", r.getPricePerDay()) : "Free",
+                    r.getLocation(), r.getOwnerName(), r.getOwnerId());
         }
     }
 
@@ -751,10 +810,10 @@ public class Main {
             return;
         }
         for (Booking b : bookings) {
-            System.out.printf("  [%s] %s | Student: %s | Start: %s (%dd) | Status: %s | Remarks: %s%n",
-                    b.getBookingId(), b.getResourceName(), b.getStudentName(),
-                    b.getStartDate(), b.getDurationDays(), b.getStatus(),
-                    b.getRemarks() != null ? b.getRemarks() : "");
+            System.out.printf("  [%s] %s | Student: %s (%s) | %s to %s (%dd) | Amount: ₹%.2f | Status: %s | Payment: %s | Purpose: %s%n",
+                    b.getBookingId(), b.getResourceName(), b.getStudentName(), b.getStudentId(),
+                    b.getStartDate(), b.getEndDate(), b.getDurationDays(),
+                    b.getBookingAmount(), b.getStatus(), b.getPaymentStatus(), b.getPurpose());
         }
     }
 
@@ -764,14 +823,6 @@ public class Main {
             System.out.println("  " + (i + 1) + ". " + cats[i]);
         }
         return cats[readInt("Category", 1, cats.length) - 1];
-    }
-
-    private static Resource.Condition chooseCondition() {
-        Resource.Condition[] conds = Resource.Condition.values();
-        for (int i = 0; i < conds.length; i++) {
-            System.out.println("  " + (i + 1) + ". " + conds[i]);
-        }
-        return conds[readInt("Condition", 1, conds.length) - 1];
     }
 
     private static String readText(String prompt, boolean allowEmpty) {
@@ -792,6 +843,16 @@ public class Main {
                 return email;
             }
             System.out.println("  [ERROR] Invalid email format (example: name@college.edu).");
+        }
+    }
+
+    private static String readPhone(String prompt) {
+        while (true) {
+            String phone = readText(prompt, false);
+            if (User.isValidPhone(phone)) {
+                return phone;
+            }
+            System.out.println("  [ERROR] Invalid phone number (enter 10-13 digits).");
         }
     }
 
@@ -847,13 +908,18 @@ public class Main {
         }
     }
 
-    private static LocalDate readDate(String prompt) {
+    private static LocalDate readFutureOrTodayDate(String prompt) {
         while (true) {
             System.out.print(prompt + " (YYYY-MM-DD, blank for today): ");
             String raw = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
             if (raw.isEmpty()) return LocalDate.now();
             try {
-                return LocalDate.parse(raw);
+                LocalDate parsed = LocalDate.parse(raw);
+                if (parsed.isBefore(LocalDate.now())) {
+                    System.out.println("  [ERROR] Start date cannot be in the past.");
+                } else {
+                    return parsed;
+                }
             } catch (DateTimeParseException e) {
                 System.out.println("  [ERROR] Invalid date format. Use YYYY-MM-DD.");
             }
