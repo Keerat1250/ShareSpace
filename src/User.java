@@ -20,7 +20,9 @@ public abstract class User {
         STUDENT, OWNER, ADMIN
     }
 
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,15}$");
+    private static final Pattern LOCAL_PART_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+$");
+    private static final Pattern DOMAIN_LABEL_PATTERN = Pattern.compile("^[A-Za-z0-9-]+$");
+    private static final Pattern TLD_PATTERN = Pattern.compile("^[A-Za-z]{2,15}$");
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{10}$");
 
     protected String userId;
@@ -83,7 +85,41 @@ public abstract class User {
     // --- Validation & Reversible +5 Character-Shift Encoding ---
 
     public static boolean isValidEmail(String email) {
-        return email != null && EMAIL_PATTERN.matcher(email.trim()).matches();
+        if (email == null) return false;
+        String trimmed = email.trim();
+        if (trimmed.isEmpty() || trimmed.contains("..") || trimmed.startsWith(".") || trimmed.endsWith(".")) {
+            return false;
+        }
+
+        int atIndex = trimmed.indexOf('@');
+        if (atIndex <= 0 || atIndex != trimmed.lastIndexOf('@') || atIndex == trimmed.length() - 1) {
+            return false;
+        }
+
+        String local = trimmed.substring(0, atIndex);
+        String domain = trimmed.substring(atIndex + 1);
+        if (local.startsWith(".") || local.endsWith(".") || !LOCAL_PART_PATTERN.matcher(local).matches()) {
+            return false;
+        }
+        if (domain.startsWith(".") || domain.endsWith(".") || domain.startsWith("-") || domain.endsWith("-")) {
+            return false;
+        }
+
+        String[] labels = domain.split("\\.", -1);
+        if (labels.length < 2) {
+            return false;
+        }
+        for (int i = 0; i < labels.length; i++) {
+            String label = labels[i];
+            if (label.isEmpty() || label.startsWith("-") || label.endsWith("-")
+                    || !DOMAIN_LABEL_PATTERN.matcher(label).matches()) {
+                return false;
+            }
+            if (i == labels.length - 1 && !TLD_PATTERN.matcher(label).matches()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean isValidPhone(String phone) {

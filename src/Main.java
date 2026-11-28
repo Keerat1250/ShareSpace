@@ -173,19 +173,18 @@ public class Main {
 
             System.out.println("\nSTUDENT DASHBOARD - " + student.getName());
             System.out.println("Active Bookings: " + student.getActiveBookingsCount() + "/" + student.getBorrowLimit());
-            System.out.println("1.  View My Profile");
-            System.out.println("2.  Update My Profile");
-            System.out.println("3.  Browse Available Resources");
-            System.out.println("4.  Search / Filter / Sort Resources");
-            System.out.println("5.  View Resource Details & Check Eligibility");
-            System.out.println("6.  Request Resource Booking");
-            System.out.println("7.  View My Bookings & Status");
-            System.out.println("8.  Cancel Pending Booking");
-            System.out.println("9.  Return Borrowed Resource");
-            System.out.println("10. View My Transaction History");
-            System.out.println("0.  Logout");
+            System.out.println("1. View My Profile");
+            System.out.println("2. Update My Profile");
+            System.out.println("3. Browse Available Resources");
+            System.out.println("4. View Resource Details & Check Eligibility");
+            System.out.println("5. Request Resource Booking");
+            System.out.println("6. View My Bookings & Status");
+            System.out.println("7. Cancel Pending Booking");
+            System.out.println("8. Return Borrowed Resource");
+            System.out.println("9. View My Transaction History");
+            System.out.println("0. Logout");
 
-            int choice = readInt("Enter choice", 0, 10);
+            int choice = readInt("Enter choice", 0, 9);
             System.out.println();
 
             switch (choice) {
@@ -200,24 +199,21 @@ public class Main {
                     browseAvailableResources();
                     break;
                 case 4:
-                    searchFilterSortResources();
-                    break;
-                case 5:
                     viewResourceAndEligibility(student);
                     break;
-                case 6:
+                case 5:
                     requestBooking(student);
                     break;
-                case 7:
+                case 6:
                     viewStudentBookings(student);
                     break;
-                case 8:
+                case 7:
                     cancelStudentBooking(student);
                     break;
-                case 9:
+                case 8:
                     returnStudentBooking(student);
                     break;
-                case 10:
+                case 9:
                     viewStudentTransactions(student.getUserId());
                     break;
                 case 0:
@@ -305,34 +301,6 @@ public class Main {
             System.out.println("  [ERROR] " + e.getMessage());
             return false;
         }
-    }
-
-    private static void searchFilterSortResources() {
-        System.out.println("1. Search by Keyword");
-        System.out.println("2. Filter by Category");
-        System.out.println("3. Sort All by Name (Comparable)");
-        System.out.println("4. Sort All by Price (Comparator)");
-        System.out.println("5. Sort All by Availability (Comparator)");
-        int ch = readInt("Choice", 1, 5);
-
-        try {
-            if (ch == 1) {
-                String kw = readText("Keyword", false);
-                printResources(Resource.search(kw));
-            } else if (ch == 2) {
-                Resource.Category cat = chooseCategory();
-                printResources(Resource.findByCategory(cat));
-            } else if (ch == 3) {
-                printResources(Resource.sortByName(Resource.findAll()));
-            } else if (ch == 4) {
-                printResources(Resource.sortByPrice(Resource.findAll()));
-            } else {
-                printResources(Resource.sortByAvailability(Resource.findAll()));
-            }
-        } catch (SQLException e) {
-            System.out.println("  [ERROR] Database error: " + e.getMessage());
-        }
-        pause();
     }
 
     private static void viewResourceAndEligibility(Student student) {
