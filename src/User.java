@@ -11,13 +11,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Abstract base class for all ShareSpace users (Student, Owner, Admin).
+ * Abstract base class for ShareSpace users (Student and Owner).
  * Contains shared attributes, input validation, reversible +5 ASCII character-shift
  * password encoding/decoding for academic demonstration, and user JDBC operations.
  */
 public abstract class User {
     public enum Role {
-        STUDENT, OWNER, ADMIN
+        STUDENT, OWNER
     }
 
     private static final Pattern LOCAL_PART_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+$");
@@ -186,6 +186,10 @@ public abstract class User {
                 if (!rs.next()) {
                     throw new InvalidUserException("No registered account found with email: " + normalizedEmail);
                 }
+                String roleStr = rs.getString("role");
+                if (!"STUDENT".equalsIgnoreCase(roleStr) && !"OWNER".equalsIgnoreCase(roleStr)) {
+                    throw new InvalidUserException("Account role (" + roleStr + ") is not supported.");
+                }
                 User user = mapRow(rs);
                 if (!user.isActive()) {
                     throw new InvalidUserException("Account is " + user.getStatus() + ". Contact administrator.");
@@ -220,7 +224,10 @@ public abstract class User {
             ps.setString(1, userId.trim());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return mapRow(rs);
+                    String roleStr = rs.getString("role");
+                    if ("STUDENT".equalsIgnoreCase(roleStr) || "OWNER".equalsIgnoreCase(roleStr)) {
+                        return mapRow(rs);
+                    }
                 }
             }
         }
@@ -230,7 +237,7 @@ public abstract class User {
     public static List<User> findAll() throws SQLException {
         List<User> users = new ArrayList<>();
         Set<String> seenEmails = new HashSet<>();
-        String sql = "SELECT * FROM users ORDER BY created_at ASC";
+        String sql = "SELECT * FROM users WHERE role IN ('STUDENT', 'OWNER') ORDER BY created_at ASC";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -354,9 +361,6 @@ public abstract class User {
             if (target == null) {
                 throw new InvalidUserException("User not found with ID: " + userId);
             }
-            if (target.getRole() == Role.ADMIN) {
-                throw new InvalidUserException("Administrator status cannot be modified.");
-            }
             String sql = "UPDATE users SET status = ? WHERE user_id = ?";
             try (Connection conn = DBConnection.getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -399,7 +403,11 @@ public abstract class User {
     }
 
     protected static User mapRow(ResultSet rs) throws SQLException {
-        Role role = Role.valueOf(rs.getString("role"));
+        String roleStr = rs.getString("role");
+        if (!"STUDENT".equalsIgnoreCase(roleStr) && !"OWNER".equalsIgnoreCase(roleStr)) {
+            throw new SQLException("Unsupported user role: " + roleStr);
+        }
+        Role role = Role.valueOf(roleStr.toUpperCase());
         String userId = rs.getString("user_id");
         String name = rs.getString("name");
         String email = rs.getString("email");
@@ -418,10 +426,8 @@ public abstract class User {
                     userId, name, email, encodedPassword, phone,
                     rs.getString("roll_number"), department, borrowLimit, activeCount
             );
-        } else if (role == Role.OWNER) {
-            user = new Owner(userId, name, email, encodedPassword, phone, department);
         } else {
-            user = new Admin(userId, name, email, encodedPassword, phone, department);
+            user = new Owner(userId, name, email, encodedPassword, phone, department);
         }
 
         user.setStatus(status);
