@@ -28,7 +28,7 @@ public class Owner extends User {
             throw new InvalidUserException("Invalid email format.");
         }
         if (!isValidPhone(phone)) {
-            throw new InvalidUserException("Invalid phone number (10-13 digits).");
+            throw new InvalidUserException("Invalid phone number. Must contain exactly 10 digits (numbers only).");
         }
         if (password == null || password.trim().length() < 6) {
             throw new InvalidUserException("Password must be at least 6 characters.");
@@ -60,7 +60,7 @@ public class Owner extends User {
             }
 
             String newId = generateNextId(conn, "OWN-");
-            Owner owner = new Owner(newId, normName, normalizedEmail, encodedPass, phone, department);
+            Owner owner = new Owner(newId, normName, normalizedEmail, encodedPass, phone.trim(), department);
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, owner.getUserId());
@@ -103,7 +103,7 @@ public class Owner extends User {
         String updatedDept = (newDepartment != null && !newDepartment.trim().isEmpty()) ? newDepartment.trim() : this.department;
 
         if (!isValidPhone(updatedPhone)) {
-            throw new InvalidUserException("Invalid phone number (10-13 digits).");
+            throw new InvalidUserException("Invalid phone number. Must contain exactly 10 digits (numbers only).");
         }
 
         String sql = "UPDATE users SET phone = ?, department = ? WHERE user_id = ?";

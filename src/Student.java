@@ -30,7 +30,7 @@ public class Student extends User {
             throw new InvalidUserException("Invalid email format.");
         }
         if (!isValidPhone(phone)) {
-            throw new InvalidUserException("Invalid phone number (10-13 digits).");
+            throw new InvalidUserException("Invalid phone number. Must contain exactly 10 digits (numbers only).");
         }
         if (password == null || password.trim().length() < 6) {
             throw new InvalidUserException("Password must be at least 6 characters.");
@@ -63,7 +63,7 @@ public class Student extends User {
             }
 
             String newId = generateNextId(conn, "STU-");
-            Student student = new Student(newId, normName, normalizedEmail, encodedPass, phone, rollNumber, department, 3, 0);
+            Student student = new Student(newId, normName, normalizedEmail, encodedPass, phone.trim(), rollNumber, department, 3, 0);
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, student.getUserId());
@@ -107,7 +107,7 @@ public class Student extends User {
         String updatedDept = (newDepartment != null && !newDepartment.trim().isEmpty()) ? newDepartment.trim() : this.department;
 
         if (!isValidPhone(updatedPhone)) {
-            throw new InvalidUserException("Invalid phone number (10-13 digits).");
+            throw new InvalidUserException("Invalid phone number. Must contain exactly 10 digits (numbers only).");
         }
 
         String sql = "UPDATE users SET phone = ?, department = ? WHERE user_id = ?";
@@ -124,6 +124,15 @@ public class Student extends User {
         } catch (SQLException e) {
             throw new InvalidUserException("Database error updating profile: " + e.getMessage(), e);
         }
+    }
+
+    public void updateRollNumber(String newRollNumber) throws InvalidUserException {
+        if (newRollNumber == null || newRollNumber.trim().isEmpty()) {
+            throw new InvalidUserException("Roll number cannot be empty.");
+        }
+        String cleanRoll = newRollNumber.trim().toUpperCase();
+        executeSingleFieldUpdate("roll_number", cleanRoll, "Student record not found in database.");
+        this.rollNumber = cleanRoll;
     }
 
     @Override

@@ -15,6 +15,8 @@ import java.util.List;
  * and offline CASH payment transaction management.
  */
 public class Booking implements Comparable<Booking> {
+    public static final int MAX_BOOKING_DAYS = 7;
+
     public enum Status {
         PENDING, APPROVED, REJECTED, CANCELLED, RETURNED
     }
@@ -152,8 +154,8 @@ public class Booking implements Comparable<Booking> {
         if (startDate != null && startDate.isBefore(LocalDate.now())) {
             throw new BookingException("Start date cannot be in the past.");
         }
-        if (durationDays <= 0 || durationDays > 30) {
-            throw new BookingException("Duration must be between 1 and 30 days.");
+        if (durationDays <= 0 || durationDays > MAX_BOOKING_DAYS) {
+            throw new BookingException("Duration must be between 1 and " + MAX_BOOKING_DAYS + " days.");
         }
         if (!resource.isEligible(student)) {
             throw new BookingException("You are not eligible to borrow this resource (check limit or status).");

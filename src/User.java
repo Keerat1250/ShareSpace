@@ -21,7 +21,7 @@ public abstract class User {
     }
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,15}$");
-    private static final Pattern PHONE_PATTERN = Pattern.compile("^[+]?[0-9]{10,13}$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{10}$");
 
     protected String userId;
     protected String name;
@@ -88,8 +88,7 @@ public abstract class User {
 
     public static boolean isValidPhone(String phone) {
         if (phone == null) return false;
-        String cleaned = phone.trim().replaceAll("[\\s-]", "");
-        return PHONE_PATTERN.matcher(cleaned).matches();
+        return PHONE_PATTERN.matcher(phone.trim()).matches();
     }
 
     public static String normalizeName(String rawName) {
@@ -208,6 +207,109 @@ public abstract class User {
             }
         }
         return users;
+    }
+
+    public void updateName(String newName) throws InvalidUserException {
+        String normalized = normalizeName(newName);
+        if (normalized.isEmpty()) {
+            throw new InvalidUserException("Name cannot be empty.");
+        }
+        executeSingleFieldUpdate("name", normalized, "User record not found in database.");
+        this.name = normalized;
+    }
+
+    public void updateEmail(String newEmail) throws InvalidUserException {
+        if (!isValidEmail(newEmail)) {
+            throw new InvalidUserException("Invalid email format (example: name@college.edu).");
+        }
+        String normalizedEmail = newEmail.trim().toLowerCase();
+        String checkSql = "SELECT 1 FROM users WHERE LOWER(email) = ? AND user_id <> ? FOR UPDATE";
+        String updateSql = "UPDATE users SET email = ? WHERE user_id = ?";
+
+        Connection conn = null;
+        boolean committed = false;
+        try {
+            conn = DBConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement psChk = conn.prepareStatement(checkSql)) {
+                psChk.setString(1, normalizedEmail);
+                psChk.setString(2, this.userId);
+                try (ResultSet rs = psChk.executeQuery()) {
+                    if (rs.next()) {
+                        throw new InvalidUserException("An account already exists with email: " + normalizedEmail);
+                    }
+                }
+            }
+
+            try (PreparedStatement psUpd = conn.prepareStatement(updateSql)) {
+                psUpd.setString(1, normalizedEmail);
+                psUpd.setString(2, this.userId);
+                if (psUpd.executeUpdate() == 0) {
+                    throw new InvalidUserException("User record not found in database.");
+                }
+            }
+
+            conn.commit();
+            committed = true;
+            this.email = normalizedEmail;
+        } catch (SQLException e) {
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException ignored) {}
+            }
+            if (e.getErrorCode() == 1062) {
+                throw new InvalidUserException("An account already exists with email: " + normalizedEmail, e);
+            }
+            throw new InvalidUserException("Database error updating email: " + e.getMessage(), e);
+        } catch (InvalidUserException e) {
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException ignored) {}
+            }
+            throw e;
+        } finally {
+            if (conn != null) {
+                if (!committed) {
+                    try { conn.rollback(); } catch (SQLException ignored) {}
+                }
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException ignored) {}
+            }
+        }
+    }
+
+    public void updatePhone(String newPhone) throws InvalidUserException {
+        if (!isValidPhone(newPhone)) {
+            throw new InvalidUserException("Invalid phone number. Must contain exactly 10 digits (numbers only).");
+        }
+        String cleanPhone = newPhone.trim();
+        executeSingleFieldUpdate("phone", cleanPhone, "User record not found in database.");
+        this.phone = cleanPhone;
+    }
+
+    public void updateDepartment(String newDepartment) throws InvalidUserException {
+        if (newDepartment == null || newDepartment.trim().isEmpty()) {
+            throw new InvalidUserException("Department cannot be empty.");
+        }
+        String cleanDept = newDepartment.trim();
+        executeSingleFieldUpdate("department", cleanDept, "User record not found in database.");
+        this.department = cleanDept;
+    }
+
+    protected void executeSingleFieldUpdate(String columnName, String value, String notFoundMessage)
+            throws InvalidUserException {
+        String sql = "UPDATE users SET " + columnName + " = ? WHERE user_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, value);
+            ps.setString(2, this.userId);
+            if (ps.executeUpdate() == 0) {
+                throw new InvalidUserException(notFoundMessage);
+            }
+        } catch (SQLException e) {
+            throw new InvalidUserException("Database error updating profile: " + e.getMessage(), e);
+        }
     }
 
     public static void updateStatus(String userId, String newStatus) throws InvalidUserException {

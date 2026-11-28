@@ -83,7 +83,7 @@ public class Main {
         String name = readText("Full Name", false);
         String email = readEmail("University Email");
         String password = readPassword("Create Password (min 6 chars)", 6);
-        String phone = readPhone("Phone Number (10-13 digits)");
+        String phone = readPhone("Phone Number (10 digits)");
 
         try {
             if (roleChoice == 1) {
@@ -228,21 +228,83 @@ public class Main {
     }
 
     private static void updateStudentProfile(Student student) {
-        System.out.println("Leave blank to keep current value.");
-        String phone = readText("New Phone (" + student.getPhone() + ")", true);
-        if (!phone.isEmpty() && !User.isValidPhone(phone)) {
-            System.out.println("  [ERROR] Invalid phone format.");
+        while (true) {
+            System.out.println("UPDATE PROFILE - " + student.getName());
+            System.out.println("1. Update Name (" + student.getName() + ")");
+            System.out.println("2. Update Email (" + student.getEmail() + ")");
+            System.out.println("3. Update Phone Number (" + student.getPhone() + ")");
+            System.out.println("4. Update Department (" + student.getDepartment() + ")");
+            System.out.println("5. Update Roll Number (" + student.getRollNumber() + ")");
+            System.out.println("0. Back to Profile Menu");
+
+            int choice = readInt("Enter choice", 0, 5);
+            System.out.println();
+            if (choice == 0) {
+                return;
+            }
+            if (choice == 5) {
+                String roll = readText("New Roll Number", false);
+                try {
+                    student.updateRollNumber(roll);
+                    System.out.println("  [SUCCESS] Roll number updated in database.");
+                    pause();
+                    return;
+                } catch (InvalidUserException e) {
+                    System.out.println("  [ERROR] " + e.getMessage());
+                    pause();
+                }
+                continue;
+            }
+            if (handleCommonProfileUpdateChoice(student, choice)) {
+                pause();
+                return;
+            }
             pause();
-            return;
         }
-        String dept = readText("New Department (" + student.getDepartment() + ")", true);
+    }
+
+    private static boolean handleCommonProfileUpdateChoice(User user, int choice) {
         try {
-            student.updateProfile(phone, dept);
-            System.out.println("  [SUCCESS] Profile updated in database.");
+            switch (choice) {
+                case 1: {
+                    String name = readText("New Full Name", false);
+                    user.updateName(name);
+                    System.out.println("  [SUCCESS] Name updated in database.");
+                    return true;
+                }
+                case 2: {
+                    String email = readText("New University Email", false).toLowerCase();
+                    if (!User.isValidEmail(email)) {
+                        System.out.println("  [ERROR] Invalid email format (example: name@college.edu).");
+                        return false;
+                    }
+                    user.updateEmail(email);
+                    System.out.println("  [SUCCESS] Email updated in database.");
+                    return true;
+                }
+                case 3: {
+                    String phone = readText("New Phone Number (10 digits)", false);
+                    if (!User.isValidPhone(phone)) {
+                        System.out.println("  [ERROR] Invalid phone number. Must contain exactly 10 digits (numbers only).");
+                        return false;
+                    }
+                    user.updatePhone(phone);
+                    System.out.println("  [SUCCESS] Phone number updated in database.");
+                    return true;
+                }
+                case 4: {
+                    String dept = readText("New Department", false);
+                    user.updateDepartment(dept);
+                    System.out.println("  [SUCCESS] Department updated in database.");
+                    return true;
+                }
+                default:
+                    return false;
+            }
         } catch (InvalidUserException e) {
             System.out.println("  [ERROR] " + e.getMessage());
+            return false;
         }
-        pause();
     }
 
     private static void searchFilterSortResources() {
@@ -306,7 +368,7 @@ public class Main {
             }
             r.displayDetails();
             if (!r.isAvailable()) {
-                System.out.println("  [ERROR] Resource is currently out of stock.");
+                System.out.println("  [ERROR] Resource is currently unavailable (0 available).");
                 pause();
                 return;
             }
@@ -316,13 +378,21 @@ public class Main {
                 return;
             }
 
-            int quantity = readInt("Quantity to request", 1, 500);
-            if (quantity > r.getAvailableQuantity()) {
+            int quantity = readInt("Quantity to request", 1, r.getAvailableQuantity());
+            Resource latest = Resource.findById(r.getResourceId());
+            if (latest == null || !latest.isAvailable()) {
+                System.out.println("  [ERROR] Resource is currently unavailable.");
+                pause();
+                return;
+            }
+            if (quantity > latest.getAvailableQuantity()) {
                 System.out.println("  [ERROR] Sorry, this resource is no longer available in the requested quantity.");
                 pause();
                 return;
             }
-            int days = readInt("Duration in days", 1, 30);
+            r = latest;
+
+            int days = readInt("Number of days", 1, Booking.MAX_BOOKING_DAYS);
             LocalDate startDate = readFutureOrTodayDate("Start Date");
             String purpose = readText("Academic Purpose", false);
 
@@ -473,21 +543,25 @@ public class Main {
     }
 
     private static void updateOwnerProfile(Owner owner) {
-        System.out.println("Leave blank to keep current value.");
-        String phone = readText("New Phone (" + owner.getPhone() + ")", true);
-        if (!phone.isEmpty() && !User.isValidPhone(phone)) {
-            System.out.println("  [ERROR] Invalid phone format.");
+        while (true) {
+            System.out.println("UPDATE PROFILE - " + owner.getName());
+            System.out.println("1. Update Name (" + owner.getName() + ")");
+            System.out.println("2. Update Email (" + owner.getEmail() + ")");
+            System.out.println("3. Update Phone Number (" + owner.getPhone() + ")");
+            System.out.println("4. Update Department (" + owner.getDepartment() + ")");
+            System.out.println("0. Back to Profile Menu");
+
+            int choice = readInt("Enter choice", 0, 4);
+            System.out.println();
+            if (choice == 0) {
+                return;
+            }
+            if (handleCommonProfileUpdateChoice(owner, choice)) {
+                pause();
+                return;
+            }
             pause();
-            return;
         }
-        String dept = readText("New Department (" + owner.getDepartment() + ")", true);
-        try {
-            owner.updateProfile(phone, dept);
-            System.out.println("  [SUCCESS] Profile updated in database.");
-        } catch (InvalidUserException e) {
-            System.out.println("  [ERROR] " + e.getMessage());
-        }
-        pause();
     }
 
     private static void addOwnerResource(Owner owner) {
@@ -858,7 +932,7 @@ public class Main {
             if (User.isValidPhone(phone)) {
                 return phone;
             }
-            System.out.println("  [ERROR] Invalid phone number (enter 10-13 digits).");
+            System.out.println("  [ERROR] Invalid phone number. Must contain exactly 10 digits (numbers only).");
         }
     }
 
