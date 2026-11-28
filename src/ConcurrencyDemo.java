@@ -6,15 +6,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/**
- * Simple, viva-ready demonstrations of:
- * 1. Multithreading & synchronization (5 student threads competing for 2 slots).
- * 2. Producer-Consumer bounded queue using wait() and notifyAll().
- * 3. ExecutorService with Callable and Future.
- */
+
 public class ConcurrencyDemo {
 
-    // --- 1. Multithreading & Synchronized Critical Section ---
     private static class SlotCounter {
         private int availableSlots = 2;
 
@@ -66,7 +60,6 @@ public class ConcurrencyDemo {
         System.out.println("  Final available slots: " + counter.getAvailableSlots() + " (No overbooking)");
     }
 
-    // --- 2. Producer-Consumer with wait() and notifyAll() ---
     private static class SharedRequestQueue {
         private final Queue<String> queue = new LinkedList<>();
         private final int capacity = 2;
@@ -134,7 +127,6 @@ public class ConcurrencyDemo {
         }
     }
 
-    // --- 3. ExecutorService with Callable and Future ---
     public static void runExecutorDemo(final List<Resource> resources) {
         System.out.println("\n--- PART 3: EXECUTORSERVICE, CALLABLE & FUTURE ---");
         ExecutorService executor = Executors.newFixedThreadPool(2);

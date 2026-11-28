@@ -10,11 +10,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Abstract base class for ShareSpace users (Student and Owner).
- * Contains shared attributes, input validation, reversible +5 ASCII character-shift
- * password encoding/decoding for academic demonstration, and user JDBC operations.
- */
 public abstract class User {
     public enum Role {
         STUDENT, OWNER
@@ -82,7 +77,6 @@ public abstract class User {
         return "ACTIVE".equalsIgnoreCase(this.status);
     }
 
-    // --- Validation & Reversible +5 Character-Shift Encoding ---
 
     public static boolean isValidEmail(String email) {
         if (email == null) return false;
@@ -142,9 +136,6 @@ public abstract class User {
         return sb.toString();
     }
 
-    /**
-     * Reversible academic encoding: shifts each character forward by +5.
-     */
     public static String encodePassword(String password) {
         if (password == null) {
             return "";
@@ -156,9 +147,6 @@ public abstract class User {
         return encoded.toString();
     }
 
-    /**
-     * Reversible academic decoding: shifts each character backward by -5.
-     */
     public static String decodePassword(String encodedPassword) {
         if (encodedPassword == null) {
             return "";
@@ -170,7 +158,6 @@ public abstract class User {
         return decoded.toString();
     }
 
-    // --- Database Operations ---
 
     public static User login(String email, String password) throws InvalidUserException {
         if (email == null || password == null) {

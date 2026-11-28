@@ -3,9 +3,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/**
- * Student borrower model and student-specific MySQL persistence operations.
- */
 public class Student extends User {
     private String rollNumber;
     private int borrowLimit;

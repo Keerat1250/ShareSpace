@@ -6,10 +6,6 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
-/**
- * Central entry point and console controller for ShareSpace.
- * Handles all menus, user input, role routing, and calls to supporting model/DB classes.
- */
 public class Main {
     private static final Scanner scanner = new Scanner(System.in);
 
@@ -67,9 +63,6 @@ public class Main {
         System.out.println("Thank you for using ShareSpace.");
     }
 
-    // =========================================================================
-    // REGISTRATION & LOGIN
-    // =========================================================================
 
     private static void registerMenu() {
         System.out.println("USER REGISTRATION");
@@ -153,9 +146,6 @@ public class Main {
         pause();
     }
 
-    // =========================================================================
-    // STUDENT MENU
-    // =========================================================================
 
     private static void studentMenu(Student student) {
         boolean active = true;
@@ -428,9 +418,6 @@ public class Main {
         pause();
     }
 
-    // =========================================================================
-    // RESOURCE OWNER / FACULTY MENU
-    // =========================================================================
 
     private static void ownerMenu(Owner owner) {
         boolean active = true;
@@ -680,10 +667,6 @@ public class Main {
         }
         pause();
     }
-
-    // =========================================================================
-    // DISPLAY & INPUT HELPERS
-    // =========================================================================
 
     private static void printResources(List<Resource> resources) {
         if (resources.isEmpty()) {

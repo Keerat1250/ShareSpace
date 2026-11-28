@@ -3,9 +3,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/**
- * Resource Owner / Faculty model and owner-specific MySQL persistence operations.
- */
 public class Owner extends User {
 
     public Owner(String userId, String name, String email, String encodedPassword,

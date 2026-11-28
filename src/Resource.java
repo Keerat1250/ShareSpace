@@ -12,10 +12,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Resource entity and JDBC persistence operations.
- * Implements Eligible for student eligibility checks and Comparable for sorting by name.
- */
 public class Resource implements Eligible, Comparable<Resource> {
     public enum Category {
         LAPTOPS, CAMERAS, PROJECTORS, BOOKS, LAB_EQUIPMENT, SPORTS, STUDY_SPACES, OTHER
@@ -96,7 +92,6 @@ public class Resource implements Eligible, Comparable<Resource> {
         System.out.println("--------------------------------------------------");
     }
 
-    // --- Sorting & Collections Helpers ---
 
     public static List<Resource> sortByName(List<Resource> list) {
         List<Resource> copy = new ArrayList<>(list);
@@ -135,7 +130,6 @@ public class Resource implements Eligible, Comparable<Resource> {
         return categories;
     }
 
-    // --- Database Operations ---
 
     private static final String BASE_SELECT =
             "SELECT r.*, u.name AS owner_name FROM resources r " +

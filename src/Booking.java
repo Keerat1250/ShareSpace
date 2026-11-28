@@ -10,10 +10,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Booking entity, JDBC booking lifecycle operations, ACID approval/return transactions,
- * and offline CASH payment transaction management.
- */
 public class Booking implements Comparable<Booking> {
     public static final int MAX_BOOKING_DAYS = 7;
 
@@ -122,7 +118,6 @@ public class Booking implements Comparable<Booking> {
         return sb.toString();
     }
 
-    // --- Database Operations ---
 
     private static final String BASE_SELECT =
             "SELECT b.*, s.name AS student_name, r.name AS resource_name, o.name AS owner_name " +
@@ -137,10 +132,6 @@ public class Booking implements Comparable<Booking> {
         return createRequest(student, resource, startDate, durationDays, 1, purpose);
     }
 
-    /**
-     * Creates a PENDING booking request and atomically reserves the requested quantity
-     * inside a JDBC transaction so concurrent requests cannot overbook available stock.
-     */
     public static Booking createRequest(Student student, Resource resource,
                                         LocalDate startDate, int durationDays,
                                         int requestedQuantity, String purpose)
@@ -161,7 +152,6 @@ public class Booking implements Comparable<Booking> {
             throw new BookingException("You are not eligible to borrow this resource (check limit or status).");
         }
 
-        // Lock order across all booking transactions: bookings -> resources -> users
         String duplicateSql = "SELECT 1 FROM bookings WHERE student_id = ? AND resource_id = ? AND status = 'PENDING' LIMIT 1";
         String resourceOwnerSql = "SELECT r.name AS resource_name, r.owner_id, r.price_per_day, r.available_quantity, " +
                 "u.name AS owner_name, u.role AS owner_role, u.status AS owner_status " +
@@ -255,7 +245,6 @@ public class Booking implements Comparable<Booking> {
             conn.commit();
             committed = true;
 
-            // Verify persisted booking exists in MySQL before reporting success
             try (PreparedStatement psVerify = conn.prepareStatement(verifySql)) {
                 psVerify.setString(1, booking.getBookingId());
                 try (ResultSet rs = psVerify.executeQuery()) {
@@ -279,12 +268,6 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    /**
-     * Approves a PENDING booking inside a JDBC transaction.
-     * Quantity was already reserved when the booking request was created, so approval
-     * only transitions status to APPROVED without modifying available_quantity again.
-     * Payment status remains UNPAID until offline CASH payment is recorded separately.
-     */
     public static void approveBooking(String bookingId, String ownerId) throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {
             throw new BookingException("Booking ID cannot be empty.");
@@ -341,8 +324,6 @@ public class Booking implements Comparable<Booking> {
                 }
             }
 
-            // If this is a legacy pre-migration PENDING booking that did not reserve at request time,
-            // reserve the missing units safely; normal bookings already have reservedQty == requestedQty.
             int missingQty = requestedQty - reservedQty;
             if (missingQty > 0) {
                 try (PreparedStatement psRes = conn.prepareStatement(reserveMissingSql)) {
@@ -401,9 +382,6 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    /**
-     * Rejects a PENDING booking inside a JDBC transaction and releases any reserved quantity once.
-     */
     public static void rejectBooking(String bookingId, String ownerId) throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {
             throw new BookingException("Booking ID cannot be empty.");
@@ -474,9 +452,6 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    /**
-     * Cancels a student's PENDING booking inside a JDBC transaction and releases any reserved quantity once.
-     */
     public static void cancelBooking(String bookingId, String studentId) throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {
             throw new BookingException("Booking ID cannot be empty.");
@@ -543,10 +518,6 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    /**
-     * Returns a borrowed resource using a JDBC transaction: marks RETURNED,
-     * restores reserved resource availability once, and decrements student active bookings count.
-     */
     public static void returnBooking(String bookingId, String studentId) throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {
             throw new BookingException("Booking ID cannot be empty.");
@@ -635,10 +606,6 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    /**
-     * Records an offline CASH payment for an APPROVED, UNPAID booking inside a JDBC transaction.
-     * Allowed only for the resource's OWNER or an ADMIN.
-     */
     public static String recordCashPayment(String bookingId, String recorderId, double amount)
             throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {

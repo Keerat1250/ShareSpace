@@ -1,9 +1,7 @@
-# Compiled Java files
 out/
 bin/
 *.class
 
-# IDE-generated files
 .vscode/
 .idea/
 *.iml
@@ -11,14 +9,11 @@ bin/
 .project
 .classpath
 
-# Local database credentials
 database.properties
 database.local.properties
 *.local.properties
 
-# Log files
 *.log
 
-# Operating system files
 .DS_Store
 Thumbs.db

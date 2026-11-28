@@ -7,10 +7,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-/**
- * Loads MySQL JDBC configuration from database.properties and provides
- * DriverManager connections without hardcoded credentials.
- */
+
 public class DBConnection {
     private static final String CONFIG_FILE = "database.properties";
 
@@ -37,10 +34,8 @@ public class DBConnection {
 
     File file = new File(CONFIG_FILE);
 
-    // First check the current folder
     if (!file.exists()) {
 
-        // If not found, check the parent folder
         File parent = new File("..", CONFIG_FILE);
 
         if (parent.exists()) {

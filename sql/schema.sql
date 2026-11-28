@@ -9,7 +9,6 @@ DROP TABLE IF EXISTS resources;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- 1. Users Table (Students, Owners, and 1 Admin)
 CREATE TABLE users (
     user_id VARCHAR(50) NOT NULL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -27,7 +26,6 @@ CREATE TABLE users (
     CONSTRAINT chk_active_bookings CHECK (active_bookings_count >= 0)
 );
 
--- 2. Resources Table (INR pricing, authoritative owner via FK + role trigger)
 CREATE TABLE resources (
     resource_id VARCHAR(50) NOT NULL PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -71,7 +69,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- 3. Bookings Table (Booking status separated from offline CASH payment_status)
 CREATE TABLE bookings (
     booking_id VARCHAR(50) NOT NULL PRIMARY KEY,
     student_id VARCHAR(50) NOT NULL,
@@ -96,7 +93,6 @@ CREATE TABLE bookings (
     CONSTRAINT chk_booking_amount CHECK (booking_amount >= 0.00)
 );
 
--- 4. Cash Payment Transactions Table (1 CASH transaction per paid booking)
 CREATE TABLE transactions (
     transaction_id VARCHAR(50) NOT NULL PRIMARY KEY,
     booking_id VARCHAR(50) NOT NULL UNIQUE,
@@ -110,7 +106,6 @@ CREATE TABLE transactions (
     CONSTRAINT chk_amount CHECK (amount >= 0.00)
 );
 
--- 5. Executive Reports Table
 CREATE TABLE reports (
     report_id VARCHAR(50) NOT NULL PRIMARY KEY,
     generated_by VARCHAR(50) NOT NULL,
@@ -122,13 +117,6 @@ CREATE TABLE reports (
     FOREIGN KEY (generated_by) REFERENCES users(user_id) ON UPDATE CASCADE
 );
 
--- =========================================================================
--- CLEAN EVALUATION DATASET (1 Admin, 2 Owners, 3 Students, 5 Resources)
--- Reversible +5 ASCII shift passwords:
---   Admin@123   -> FirnsE678
---   Owner@123   -> T|sjwE678
---   Student@123 -> XyzijsyE678
--- =========================================================================
 
 INSERT INTO users (
     user_id, name, email, password_encoded, phone, role, status,
@@ -151,7 +139,6 @@ INSERT INTO resources (
 ('RES-204', 'Scientific Calculator', 'OTHER', 'Casio scientific calculator for exams and labs.', 'OWN-102', 5, 5, 'Library Desk', 20.00),
 ('RES-205', 'Badminton Kit', 'SPORTS', 'Two badminton rackets and shuttlecocks.', 'OWN-102', 4, 4, 'Sports Room', 50.00);
 
--- Sample demo bookings & demo CASH transaction
 INSERT INTO bookings (
     booking_id, student_id, resource_id, owner_id,
     start_date, end_date, duration_days, quantity, reserved_quantity, booking_amount, purpose, status, payment_status
