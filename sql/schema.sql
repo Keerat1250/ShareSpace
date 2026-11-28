@@ -80,6 +80,8 @@ CREATE TABLE bookings (
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     duration_days INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    reserved_quantity INT NOT NULL DEFAULT 0,
     booking_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     purpose TEXT NOT NULL,
     status ENUM('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'RETURNED') NOT NULL DEFAULT 'PENDING',
@@ -89,6 +91,8 @@ CREATE TABLE bookings (
     FOREIGN KEY (resource_id) REFERENCES resources(resource_id) ON UPDATE CASCADE,
     FOREIGN KEY (owner_id) REFERENCES users(user_id) ON UPDATE CASCADE,
     CONSTRAINT chk_duration CHECK (duration_days > 0),
+    CONSTRAINT chk_booking_quantity CHECK (quantity > 0),
+    CONSTRAINT chk_reserved_quantity CHECK (reserved_quantity >= 0 AND reserved_quantity <= quantity),
     CONSTRAINT chk_booking_amount CHECK (booking_amount >= 0.00)
 );
 
@@ -143,17 +147,17 @@ INSERT INTO resources (
 ) VALUES
 ('RES-201', 'Laptop', 'LAPTOPS', 'Dell i5 laptop for coding and projects.', 'OWN-101', 3, 2, 'CS Lab 1', 150.00),
 ('RES-202', 'DSLR Camera', 'CAMERAS', 'Canon DSLR camera with lens for campus events.', 'OWN-101', 2, 2, 'Media Room', 250.00),
-('RES-203', 'Projector', 'PROJECTORS', 'Full HD projector with HDMI cable.', 'OWN-102', 2, 2, 'AV Room', 200.00),
+('RES-203', 'Projector', 'PROJECTORS', 'Full HD projector with HDMI cable.', 'OWN-102', 2, 1, 'AV Room', 200.00),
 ('RES-204', 'Scientific Calculator', 'OTHER', 'Casio scientific calculator for exams and labs.', 'OWN-102', 5, 5, 'Library Desk', 20.00),
 ('RES-205', 'Badminton Kit', 'SPORTS', 'Two badminton rackets and shuttlecocks.', 'OWN-102', 4, 4, 'Sports Room', 50.00);
 
 -- Sample demo bookings & demo CASH transaction
 INSERT INTO bookings (
     booking_id, student_id, resource_id, owner_id,
-    start_date, end_date, duration_days, booking_amount, purpose, status, payment_status
+    start_date, end_date, duration_days, quantity, reserved_quantity, booking_amount, purpose, status, payment_status
 ) VALUES
-('BKG-1001', 'STU-101', 'RES-201', 'OWN-101', '2026-11-27', '2026-11-29', 2, 300.00, 'Sample demo: Final year project coding', 'APPROVED', 'PAID'),
-('BKG-1002', 'STU-102', 'RES-203', 'OWN-102', '2026-11-28', '2026-11-29', 1, 200.00, 'Sample demo: Seminar presentation', 'PENDING', 'UNPAID');
+('BKG-1001', 'STU-101', 'RES-201', 'OWN-101', '2026-11-27', '2026-11-29', 2, 1, 1, 300.00, 'Sample demo: Final year project coding', 'APPROVED', 'PAID'),
+('BKG-1002', 'STU-102', 'RES-203', 'OWN-102', '2026-11-28', '2026-11-29', 1, 1, 1, 200.00, 'Sample demo: Seminar presentation', 'PENDING', 'UNPAID');
 
 INSERT INTO transactions (
     transaction_id, booking_id, amount, payment_method, payment_status, recorded_by

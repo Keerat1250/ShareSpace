@@ -316,13 +316,19 @@ public class Main {
                 return;
             }
 
+            int quantity = readInt("Quantity to request", 1, 500);
+            if (quantity > r.getAvailableQuantity()) {
+                System.out.println("  [ERROR] Sorry, this resource is no longer available in the requested quantity.");
+                pause();
+                return;
+            }
             int days = readInt("Duration in days", 1, 30);
             LocalDate startDate = readFutureOrTodayDate("Start Date");
             String purpose = readText("Academic Purpose", false);
 
-            double bookingAmount = Math.round(r.getPricePerDay() * days * 100.0) / 100.0;
-            System.out.printf("%n  Calculated Booking Amount: ₹%.2f (₹%.2f/day x %d days)%n",
-                    bookingAmount, r.getPricePerDay(), days);
+            double bookingAmount = Math.round(r.getPricePerDay() * days * quantity * 100.0) / 100.0;
+            System.out.printf("%n  Calculated Booking Amount: ₹%.2f (₹%.2f/day x %d days x %d unit(s))%n",
+                    bookingAmount, r.getPricePerDay(), days, quantity);
             System.out.println("  Payment Mode             : Offline CASH (Status starts as UNPAID)");
             if (!readYesNo("Confirm booking request?")) {
                 System.out.println("  [INFO] Booking request cancelled.");
@@ -330,7 +336,7 @@ public class Main {
                 return;
             }
 
-            Booking b = Booking.createRequest(student, r, startDate, days, purpose);
+            Booking b = Booking.createRequest(student, r, startDate, days, quantity, purpose);
             System.out.println("  [SUCCESS] Booking request submitted! ID: " + b.getBookingId());
             System.out.println(b.buildReceipt());
         } catch (SQLException | BookingException e) {
@@ -352,7 +358,7 @@ public class Main {
         String bookingId = readText("Enter Booking ID to cancel", false);
         try {
             Booking.cancelBooking(bookingId, student.getUserId());
-            System.out.println("  [SUCCESS] Booking cancelled.");
+            System.out.println("  [SUCCESS] Booking cancelled and reserved availability restored.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -575,7 +581,7 @@ public class Main {
         String bookingId = readText("Enter Booking ID to approve", false);
         try {
             Booking.approveBooking(bookingId, owner.getUserId());
-            System.out.println("  [SUCCESS] Booking approved and inventory updated. Payment status remains UNPAID until cash is collected.");
+            System.out.println("  [SUCCESS] Booking approved. Payment status remains UNPAID until cash is collected.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -586,7 +592,7 @@ public class Main {
         String bookingId = readText("Enter Booking ID to reject", false);
         try {
             Booking.rejectBooking(bookingId, owner.getUserId());
-            System.out.println("  [SUCCESS] Booking rejected.");
+            System.out.println("  [SUCCESS] Booking rejected and reserved availability restored.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -810,8 +816,8 @@ public class Main {
             return;
         }
         for (Booking b : bookings) {
-            System.out.printf("  [%s] %s | Student: %s (%s) | %s to %s (%dd) | Amount: ₹%.2f | Status: %s | Payment: %s | Purpose: %s%n",
-                    b.getBookingId(), b.getResourceName(), b.getStudentName(), b.getStudentId(),
+            System.out.printf("  [%s] %s | Qty: %d | Student: %s (%s) | %s to %s (%dd) | Amount: ₹%.2f | Status: %s | Payment: %s | Purpose: %s%n",
+                    b.getBookingId(), b.getResourceName(), b.getQuantity(), b.getStudentName(), b.getStudentId(),
                     b.getStartDate(), b.getEndDate(), b.getDurationDays(),
                     b.getBookingAmount(), b.getStatus(), b.getPaymentStatus(), b.getPurpose());
         }

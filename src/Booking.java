@@ -33,6 +33,8 @@ public class Booking implements Comparable<Booking> {
     private LocalDate startDate;
     private LocalDate endDate;
     private int durationDays;
+    private int quantity;
+    private int reservedQuantity;
     private double bookingAmount;
     private String purpose;
     private Status status;
@@ -42,6 +44,13 @@ public class Booking implements Comparable<Booking> {
     public Booking(String bookingId, String studentId, String studentName,
                    String resourceId, String resourceName, String ownerId, String ownerName,
                    LocalDate startDate, int durationDays, double bookingAmount, String purpose) {
+        this(bookingId, studentId, studentName, resourceId, resourceName, ownerId, ownerName,
+                startDate, durationDays, 1, bookingAmount, purpose);
+    }
+
+    public Booking(String bookingId, String studentId, String studentName,
+                   String resourceId, String resourceName, String ownerId, String ownerName,
+                   LocalDate startDate, int durationDays, int quantity, double bookingAmount, String purpose) {
         this.bookingId = bookingId;
         this.studentId = studentId;
         this.studentName = studentName;
@@ -52,6 +61,8 @@ public class Booking implements Comparable<Booking> {
         this.startDate = startDate != null ? startDate : LocalDate.now();
         this.durationDays = Math.max(1, durationDays);
         this.endDate = this.startDate.plusDays(this.durationDays);
+        this.quantity = Math.max(1, quantity);
+        this.reservedQuantity = this.quantity;
         this.bookingAmount = Math.max(0.0, bookingAmount);
         this.purpose = purpose != null ? purpose.trim() : "";
         this.status = Status.PENDING;
@@ -69,6 +80,8 @@ public class Booking implements Comparable<Booking> {
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
     public int getDurationDays() { return durationDays; }
+    public int getQuantity() { return quantity; }
+    public int getReservedQuantity() { return reservedQuantity; }
     public double getBookingAmount() { return bookingAmount; }
     public String getPurpose() { return purpose; }
     public Status getStatus() { return status; }
@@ -76,6 +89,7 @@ public class Booking implements Comparable<Booking> {
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+    public void setReservedQuantity(int reservedQuantity) { this.reservedQuantity = Math.max(0, reservedQuantity); }
     public void setStatus(Status status) { this.status = status; }
     public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
@@ -99,6 +113,7 @@ public class Booking implements Comparable<Booking> {
         sb.append("Owner         : ").append(ownerName).append(" (").append(ownerId).append(")\n");
         sb.append("Dates         : ").append(startDate).append(" to ").append(endDate)
           .append(" (").append(durationDays).append(" days)\n");
+        sb.append("Quantity      : ").append(quantity).append("\n");
         sb.append("Purpose       : ").append(purpose).append("\n");
         sb.append("Requested At  : ").append(createdAt != null ? createdAt.format(fmt) : "").append("\n");
         sb.append("--------------------------------------------------");
@@ -117,8 +132,22 @@ public class Booking implements Comparable<Booking> {
     public static Booking createRequest(Student student, Resource resource,
                                         LocalDate startDate, int durationDays, String purpose)
             throws BookingException {
+        return createRequest(student, resource, startDate, durationDays, 1, purpose);
+    }
+
+    /**
+     * Creates a PENDING booking request and atomically reserves the requested quantity
+     * inside a JDBC transaction so concurrent requests cannot overbook available stock.
+     */
+    public static Booking createRequest(Student student, Resource resource,
+                                        LocalDate startDate, int durationDays,
+                                        int requestedQuantity, String purpose)
+            throws BookingException {
         if (student == null || resource == null) {
             throw new BookingException("Invalid student or resource.");
+        }
+        if (requestedQuantity <= 0) {
+            throw new BookingException("Requested quantity must be greater than zero.");
         }
         if (startDate != null && startDate.isBefore(LocalDate.now())) {
             throw new BookingException("Start date cannot be in the past.");
@@ -129,23 +158,36 @@ public class Booking implements Comparable<Booking> {
         if (!resource.isEligible(student)) {
             throw new BookingException("You are not eligible to borrow this resource (check limit or status).");
         }
-        if (!resource.isAvailable()) {
-            throw new BookingException("Resource is currently out of stock.");
-        }
 
+        // Lock order across all booking transactions: bookings -> resources -> users
+        String duplicateSql = "SELECT 1 FROM bookings WHERE student_id = ? AND resource_id = ? AND status = 'PENDING' LIMIT 1";
         String resourceOwnerSql = "SELECT r.name AS resource_name, r.owner_id, r.price_per_day, r.available_quantity, " +
                 "u.name AS owner_name, u.role AS owner_role, u.status AS owner_status " +
-                "FROM resources r LEFT JOIN users u ON r.owner_id = u.user_id WHERE r.resource_id = ?";
-        String duplicateSql = "SELECT 1 FROM bookings WHERE student_id = ? AND resource_id = ? AND status = 'PENDING' LIMIT 1";
+                "FROM resources r LEFT JOIN users u ON r.owner_id = u.user_id WHERE r.resource_id = ? FOR UPDATE";
+        String reserveSql = "UPDATE resources SET available_quantity = available_quantity - ? " +
+                "WHERE resource_id = ? AND available_quantity >= ?";
         String insertSql = "INSERT INTO bookings (booking_id, student_id, resource_id, owner_id, " +
-                "start_date, end_date, duration_days, booking_amount, purpose, status, payment_status) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 'UNPAID')";
+                "start_date, end_date, duration_days, quantity, reserved_quantity, booking_amount, purpose, status, payment_status) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 'UNPAID')";
         String verifySql = "SELECT 1 FROM bookings WHERE booking_id = ?";
 
         Connection conn = null;
+        boolean committed = false;
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
+
+            String newId = generateNextId(conn);
+
+            try (PreparedStatement psDup = conn.prepareStatement(duplicateSql)) {
+                psDup.setString(1, student.getUserId());
+                psDup.setString(2, resource.getResourceId());
+                try (ResultSet rs = psDup.executeQuery()) {
+                    if (rs.next()) {
+                        throw new BookingException("You already have a PENDING request for this resource.");
+                    }
+                }
+            }
 
             String dbResourceName;
             String dbOwnerId;
@@ -158,8 +200,9 @@ public class Booking implements Comparable<Booking> {
                     if (!rs.next()) {
                         throw new BookingException("Resource not found: " + resource.getResourceId());
                     }
-                    if (rs.getInt("available_quantity") <= 0) {
-                        throw new BookingException("Resource is currently out of stock.");
+                    int availableQty = rs.getInt("available_quantity");
+                    if (availableQty < requestedQuantity) {
+                        throw new BookingException("Sorry, this resource is no longer available in the requested quantity.");
                     }
                     dbResourceName = rs.getString("resource_name");
                     dbOwnerId = rs.getString("owner_id");
@@ -176,21 +219,19 @@ public class Booking implements Comparable<Booking> {
                 }
             }
 
-            try (PreparedStatement psDup = conn.prepareStatement(duplicateSql)) {
-                psDup.setString(1, student.getUserId());
-                psDup.setString(2, resource.getResourceId());
-                try (ResultSet rs = psDup.executeQuery()) {
-                    if (rs.next()) {
-                        throw new BookingException("You already have a PENDING request for this resource.");
-                    }
+            try (PreparedStatement psReserve = conn.prepareStatement(reserveSql)) {
+                psReserve.setInt(1, requestedQuantity);
+                psReserve.setString(2, resource.getResourceId());
+                psReserve.setInt(3, requestedQuantity);
+                if (psReserve.executeUpdate() != 1) {
+                    throw new BookingException("Sorry, this resource is no longer available in the requested quantity.");
                 }
             }
 
-            double calculatedAmount = Math.round(dbPricePerDay * durationDays * 100.0) / 100.0;
-            String newId = generateNextId(conn);
+            double calculatedAmount = Math.round(dbPricePerDay * durationDays * requestedQuantity * 100.0) / 100.0;
             Booking booking = new Booking(newId, student.getUserId(), student.getName(),
                     resource.getResourceId(), dbResourceName, dbOwnerId, dbOwnerName,
-                    startDate, durationDays, calculatedAmount, purpose);
+                    startDate, durationDays, requestedQuantity, calculatedAmount, purpose);
 
             try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
                 ps.setString(1, booking.getBookingId());
@@ -200,14 +241,17 @@ public class Booking implements Comparable<Booking> {
                 ps.setDate(5, Date.valueOf(booking.getStartDate()));
                 ps.setDate(6, Date.valueOf(booking.getEndDate()));
                 ps.setInt(7, booking.getDurationDays());
-                ps.setDouble(8, booking.getBookingAmount());
-                ps.setString(9, booking.getPurpose());
+                ps.setInt(8, booking.getQuantity());
+                ps.setInt(9, booking.getReservedQuantity());
+                ps.setDouble(10, booking.getBookingAmount());
+                ps.setString(11, booking.getPurpose());
                 if (ps.executeUpdate() != 1) {
                     throw new BookingException("Database failed to insert booking record.");
                 }
             }
 
             conn.commit();
+            committed = true;
 
             // Verify persisted booking exists in MySQL before reporting success
             try (PreparedStatement psVerify = conn.prepareStatement(verifySql)) {
@@ -226,36 +270,63 @@ public class Booking implements Comparable<Booking> {
             rollbackQuietly(conn);
             throw e;
         } finally {
+            if (!committed) {
+                rollbackQuietly(conn);
+            }
             closeConnection(conn);
         }
     }
 
     /**
      * Approves a PENDING booking inside a JDBC transaction.
+     * Quantity was already reserved when the booking request was created, so approval
+     * only transitions status to APPROVED without modifying available_quantity again.
      * Payment status remains UNPAID until offline CASH payment is recorded separately.
      */
     public static void approveBooking(String bookingId, String ownerId) throws BookingException {
-        String selectBkgSql = "SELECT resource_id, student_id, status FROM bookings WHERE booking_id = ? AND owner_id = ? FOR UPDATE";
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            throw new BookingException("Booking ID cannot be empty.");
+        }
+        if (ownerId == null || ownerId.trim().isEmpty()) {
+            throw new BookingException("Owner ID is required.");
+        }
+
+        String cleanBookingId = bookingId.trim();
+        String cleanOwnerId = ownerId.trim();
+
+        String selectBkgSql = "SELECT b.resource_id, b.student_id, b.owner_id AS booking_owner_id, " +
+                "b.status, b.quantity, b.reserved_quantity, r.owner_id AS resource_owner_id " +
+                "FROM bookings b JOIN resources r ON b.resource_id = r.resource_id " +
+                "WHERE b.booking_id = ? FOR UPDATE";
+        String reserveMissingSql = "UPDATE resources SET available_quantity = available_quantity - ? " +
+                "WHERE resource_id = ? AND available_quantity >= ?";
         String selectStuSql = "SELECT status, active_bookings_count, borrow_limit FROM users WHERE user_id = ? FOR UPDATE";
-        String selectResSql = "SELECT available_quantity FROM resources WHERE resource_id = ? FOR UPDATE";
-        String decResSql = "UPDATE resources SET available_quantity = available_quantity - 1 WHERE resource_id = ? AND available_quantity > 0";
-        String updBkgSql = "UPDATE bookings SET status = 'APPROVED' WHERE booking_id = ?";
+        String updBkgSql = "UPDATE bookings SET status = 'APPROVED', reserved_quantity = ? " +
+                "WHERE booking_id = ? AND status = 'PENDING'";
         String incStuSql = "UPDATE users SET active_bookings_count = COALESCE(active_bookings_count, 0) + 1 WHERE user_id = ?";
 
         Connection conn = null;
+        boolean committed = false;
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
             String resourceId;
             String studentId;
+            int requestedQty;
+            int reservedQty;
 
             try (PreparedStatement ps = conn.prepareStatement(selectBkgSql)) {
-                ps.setString(1, bookingId.trim());
-                ps.setString(2, ownerId.trim());
+                ps.setString(1, cleanBookingId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
-                        throw new BookingException(buildBookingOwnershipError(conn, bookingId.trim(), ownerId.trim()));
+                        throw new BookingException("Booking not found: " + cleanBookingId);
+                    }
+                    String bookingOwnerId = rs.getString("booking_owner_id");
+                    String resourceOwnerId = rs.getString("resource_owner_id");
+                    if (!cleanOwnerId.equalsIgnoreCase(bookingOwnerId) || !cleanOwnerId.equalsIgnoreCase(resourceOwnerId)) {
+                        throw new BookingException("Booking " + cleanBookingId + " belongs to owner "
+                                + resourceOwnerId + ", not your account (" + cleanOwnerId + ").");
                     }
                     String status = rs.getString("status");
                     if (!"PENDING".equalsIgnoreCase(status)) {
@@ -263,6 +334,22 @@ public class Booking implements Comparable<Booking> {
                     }
                     resourceId = rs.getString("resource_id");
                     studentId = rs.getString("student_id");
+                    requestedQty = Math.max(1, rs.getInt("quantity"));
+                    reservedQty = Math.max(0, rs.getInt("reserved_quantity"));
+                }
+            }
+
+            // If this is a legacy pre-migration PENDING booking that did not reserve at request time,
+            // reserve the missing units safely; normal bookings already have reservedQty == requestedQty.
+            int missingQty = requestedQty - reservedQty;
+            if (missingQty > 0) {
+                try (PreparedStatement psRes = conn.prepareStatement(reserveMissingSql)) {
+                    psRes.setInt(1, missingQty);
+                    psRes.setString(2, resourceId);
+                    psRes.setInt(3, missingQty);
+                    if (psRes.executeUpdate() != 1) {
+                        throw new BookingException("Sorry, this resource is no longer available in the requested quantity.");
+                    }
                 }
             }
 
@@ -283,28 +370,12 @@ public class Booking implements Comparable<Booking> {
                 }
             }
 
-            try (PreparedStatement psRes = conn.prepareStatement(selectResSql)) {
-                psRes.setString(1, resourceId);
-                try (ResultSet rs = psRes.executeQuery()) {
-                    if (!rs.next()) {
-                        throw new BookingException("Resource not found.");
-                    }
-                    if (rs.getInt("available_quantity") <= 0) {
-                        throw new BookingException("Resource is out of stock.");
-                    }
-                }
-            }
-
-            try (PreparedStatement psDec = conn.prepareStatement(decResSql)) {
-                psDec.setString(1, resourceId);
-                if (psDec.executeUpdate() == 0) {
-                    throw new BookingException("Failed to reserve resource unit.");
-                }
-            }
-
             try (PreparedStatement psUpd = conn.prepareStatement(updBkgSql)) {
-                psUpd.setString(1, bookingId.trim());
-                psUpd.executeUpdate();
+                psUpd.setInt(1, requestedQty);
+                psUpd.setString(2, cleanBookingId);
+                if (psUpd.executeUpdate() != 1) {
+                    throw new BookingException("Only PENDING bookings can be approved.");
+                }
             }
 
             try (PreparedStatement psInc = conn.prepareStatement(incStuSql)) {
@@ -313,6 +384,7 @@ public class Booking implements Comparable<Booking> {
             }
 
             conn.commit();
+            committed = true;
         } catch (SQLException e) {
             rollbackQuietly(conn);
             throw new BookingException("Database error approving booking: " + e.getMessage(), e);
@@ -320,57 +392,186 @@ public class Booking implements Comparable<Booking> {
             rollbackQuietly(conn);
             throw e;
         } finally {
+            if (!committed) {
+                rollbackQuietly(conn);
+            }
             closeConnection(conn);
         }
     }
 
-    public static void rejectBooking(String bookingId, String ownerId) throws BookingException {
-        String sql = "UPDATE bookings SET status = 'REJECTED' WHERE booking_id = ? AND owner_id = ? AND status = 'PENDING'";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, bookingId.trim());
-            ps.setString(2, ownerId.trim());
-            if (ps.executeUpdate() == 0) {
-                throw new BookingException(buildBookingOwnershipError(conn, bookingId.trim(), ownerId.trim()));
-            }
-        } catch (SQLException e) {
-            throw new BookingException("Database error rejecting booking: " + e.getMessage(), e);
-        }
-    }
-
-    public static void cancelBooking(String bookingId, String studentId) throws BookingException {
-        String sql = "UPDATE bookings SET status = 'CANCELLED' WHERE booking_id = ? AND student_id = ? AND status = 'PENDING'";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, bookingId.trim());
-            ps.setString(2, studentId.trim());
-            if (ps.executeUpdate() == 0) {
-                throw new BookingException("Only your own PENDING bookings can be cancelled.");
-            }
-        } catch (SQLException e) {
-            throw new BookingException("Database error cancelling booking: " + e.getMessage(), e);
-        }
-    }
-
     /**
-     * Returns a borrowed resource using a JDBC transaction: marks RETURNED,
-     * restores resource availability, and decrements student active bookings count.
+     * Rejects a PENDING booking inside a JDBC transaction and releases any reserved quantity once.
      */
-    public static void returnBooking(String bookingId, String studentId) throws BookingException {
-        String selectSql = "SELECT resource_id, status FROM bookings WHERE booking_id = ? AND student_id = ? FOR UPDATE";
-        String incResSql = "UPDATE resources SET available_quantity = LEAST(total_quantity, available_quantity + 1) WHERE resource_id = ?";
-        String updBkgSql = "UPDATE bookings SET status = 'RETURNED' WHERE booking_id = ?";
-        String decStuSql = "UPDATE users SET active_bookings_count = GREATEST(0, COALESCE(active_bookings_count, 0) - 1) WHERE user_id = ?";
+    public static void rejectBooking(String bookingId, String ownerId) throws BookingException {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            throw new BookingException("Booking ID cannot be empty.");
+        }
+        if (ownerId == null || ownerId.trim().isEmpty()) {
+            throw new BookingException("Owner ID is required.");
+        }
+
+        String cleanBookingId = bookingId.trim();
+        String cleanOwnerId = ownerId.trim();
+
+        String selectSql = "SELECT resource_id, owner_id, status, reserved_quantity FROM bookings WHERE booking_id = ? FOR UPDATE";
+        String updateSql = "UPDATE bookings SET status = 'REJECTED', reserved_quantity = 0 " +
+                "WHERE booking_id = ? AND owner_id = ? AND status = 'PENDING'";
 
         Connection conn = null;
+        boolean committed = false;
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
             String resourceId;
+            int reservedQty;
+
+            try (PreparedStatement psSel = conn.prepareStatement(selectSql)) {
+                psSel.setString(1, cleanBookingId);
+                try (ResultSet rs = psSel.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new BookingException("Booking not found: " + cleanBookingId);
+                    }
+                    String actualOwnerId = rs.getString("owner_id");
+                    if (!cleanOwnerId.equalsIgnoreCase(actualOwnerId)) {
+                        throw new BookingException("Booking " + cleanBookingId + " belongs to owner "
+                                + actualOwnerId + ", not your account (" + cleanOwnerId + ").");
+                    }
+                    String status = rs.getString("status");
+                    if (!"PENDING".equalsIgnoreCase(status)) {
+                        throw new BookingException("Only PENDING bookings can be rejected (current: " + status + ").");
+                    }
+                    resourceId = rs.getString("resource_id");
+                    reservedQty = Math.max(0, rs.getInt("reserved_quantity"));
+                }
+            }
+
+            try (PreparedStatement psUpd = conn.prepareStatement(updateSql)) {
+                psUpd.setString(1, cleanBookingId);
+                psUpd.setString(2, cleanOwnerId);
+                if (psUpd.executeUpdate() != 1) {
+                    throw new BookingException("Only PENDING bookings can be rejected.");
+                }
+            }
+
+            restoreReservedQuantity(conn, resourceId, reservedQty);
+
+            conn.commit();
+            committed = true;
+        } catch (SQLException e) {
+            rollbackQuietly(conn);
+            throw new BookingException("Database error rejecting booking: " + e.getMessage(), e);
+        } catch (BookingException e) {
+            rollbackQuietly(conn);
+            throw e;
+        } finally {
+            if (!committed) {
+                rollbackQuietly(conn);
+            }
+            closeConnection(conn);
+        }
+    }
+
+    /**
+     * Cancels a student's PENDING booking inside a JDBC transaction and releases any reserved quantity once.
+     */
+    public static void cancelBooking(String bookingId, String studentId) throws BookingException {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            throw new BookingException("Booking ID cannot be empty.");
+        }
+        if (studentId == null || studentId.trim().isEmpty()) {
+            throw new BookingException("Student ID is required.");
+        }
+
+        String cleanBookingId = bookingId.trim();
+        String cleanStudentId = studentId.trim();
+
+        String selectSql = "SELECT resource_id, student_id, status, reserved_quantity FROM bookings WHERE booking_id = ? FOR UPDATE";
+        String updateSql = "UPDATE bookings SET status = 'CANCELLED', reserved_quantity = 0 " +
+                "WHERE booking_id = ? AND student_id = ? AND status = 'PENDING'";
+
+        Connection conn = null;
+        boolean committed = false;
+        try {
+            conn = DBConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            String resourceId;
+            int reservedQty;
+
+            try (PreparedStatement psSel = conn.prepareStatement(selectSql)) {
+                psSel.setString(1, cleanBookingId);
+                try (ResultSet rs = psSel.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new BookingException("Only your own PENDING bookings can be cancelled.");
+                    }
+                    String actualStudentId = rs.getString("student_id");
+                    String status = rs.getString("status");
+                    if (!cleanStudentId.equalsIgnoreCase(actualStudentId) || !"PENDING".equalsIgnoreCase(status)) {
+                        throw new BookingException("Only your own PENDING bookings can be cancelled.");
+                    }
+                    resourceId = rs.getString("resource_id");
+                    reservedQty = Math.max(0, rs.getInt("reserved_quantity"));
+                }
+            }
+
+            try (PreparedStatement psUpd = conn.prepareStatement(updateSql)) {
+                psUpd.setString(1, cleanBookingId);
+                psUpd.setString(2, cleanStudentId);
+                if (psUpd.executeUpdate() != 1) {
+                    throw new BookingException("Only your own PENDING bookings can be cancelled.");
+                }
+            }
+
+            restoreReservedQuantity(conn, resourceId, reservedQty);
+
+            conn.commit();
+            committed = true;
+        } catch (SQLException e) {
+            rollbackQuietly(conn);
+            throw new BookingException("Database error cancelling booking: " + e.getMessage(), e);
+        } catch (BookingException e) {
+            rollbackQuietly(conn);
+            throw e;
+        } finally {
+            if (!committed) {
+                rollbackQuietly(conn);
+            }
+            closeConnection(conn);
+        }
+    }
+
+    /**
+     * Returns a borrowed resource using a JDBC transaction: marks RETURNED,
+     * restores reserved resource availability once, and decrements student active bookings count.
+     */
+    public static void returnBooking(String bookingId, String studentId) throws BookingException {
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            throw new BookingException("Booking ID cannot be empty.");
+        }
+        if (studentId == null || studentId.trim().isEmpty()) {
+            throw new BookingException("Student ID is required.");
+        }
+
+        String cleanBookingId = bookingId.trim();
+        String cleanStudentId = studentId.trim();
+
+        String selectSql = "SELECT resource_id, status, reserved_quantity FROM bookings WHERE booking_id = ? AND student_id = ? FOR UPDATE";
+        String updBkgSql = "UPDATE bookings SET status = 'RETURNED', reserved_quantity = 0 " +
+                "WHERE booking_id = ? AND student_id = ? AND status = 'APPROVED'";
+        String decStuSql = "UPDATE users SET active_bookings_count = GREATEST(0, COALESCE(active_bookings_count, 0) - 1) WHERE user_id = ?";
+
+        Connection conn = null;
+        boolean committed = false;
+        try {
+            conn = DBConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            String resourceId;
+            int reservedQty;
             try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
-                ps.setString(1, bookingId.trim());
-                ps.setString(2, studentId.trim());
+                ps.setString(1, cleanBookingId);
+                ps.setString(2, cleanStudentId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
                         throw new BookingException("Booking not found or does not belong to you.");
@@ -380,25 +581,27 @@ public class Booking implements Comparable<Booking> {
                         throw new BookingException("Only APPROVED bookings can be returned (current: " + status + ").");
                     }
                     resourceId = rs.getString("resource_id");
+                    reservedQty = Math.max(0, rs.getInt("reserved_quantity"));
                 }
             }
 
-            try (PreparedStatement psInc = conn.prepareStatement(incResSql)) {
-                psInc.setString(1, resourceId);
-                psInc.executeUpdate();
+            try (PreparedStatement psUpd = conn.prepareStatement(updBkgSql)) {
+                psUpd.setString(1, cleanBookingId);
+                psUpd.setString(2, cleanStudentId);
+                if (psUpd.executeUpdate() != 1) {
+                    throw new BookingException("Only APPROVED bookings can be returned.");
+                }
             }
 
-            try (PreparedStatement psUpd = conn.prepareStatement(updBkgSql)) {
-                psUpd.setString(1, bookingId.trim());
-                psUpd.executeUpdate();
-            }
+            restoreReservedQuantity(conn, resourceId, reservedQty);
 
             try (PreparedStatement psDec = conn.prepareStatement(decStuSql)) {
-                psDec.setString(1, studentId.trim());
+                psDec.setString(1, cleanStudentId);
                 psDec.executeUpdate();
             }
 
             conn.commit();
+            committed = true;
         } catch (SQLException e) {
             rollbackQuietly(conn);
             throw new BookingException("Database error returning resource: " + e.getMessage(), e);
@@ -406,7 +609,27 @@ public class Booking implements Comparable<Booking> {
             rollbackQuietly(conn);
             throw e;
         } finally {
+            if (!committed) {
+                rollbackQuietly(conn);
+            }
             closeConnection(conn);
+        }
+    }
+
+    private static void restoreReservedQuantity(Connection conn, String resourceId, int reservedQty)
+            throws SQLException, BookingException {
+        if (reservedQty <= 0) {
+            return;
+        }
+        String incResSql = "UPDATE resources SET available_quantity = available_quantity + ? " +
+                "WHERE resource_id = ? AND available_quantity + ? <= total_quantity";
+        try (PreparedStatement psInc = conn.prepareStatement(incResSql)) {
+            psInc.setInt(1, reservedQty);
+            psInc.setString(2, resourceId);
+            psInc.setInt(3, reservedQty);
+            if (psInc.executeUpdate() != 1) {
+                throw new BookingException("Failed to restore resource quantity (would exceed total quantity).");
+            }
         }
     }
 
@@ -522,24 +745,6 @@ public class Booking implements Comparable<Booking> {
             throw e;
         } finally {
             closeConnection(conn);
-        }
-    }
-
-    private static String buildBookingOwnershipError(Connection conn, String bookingId, String ownerId) throws SQLException {
-        String checkSql = "SELECT owner_id, status FROM bookings WHERE booking_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
-            ps.setString(1, bookingId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return "Booking not found: " + bookingId;
-                }
-                String actualOwnerId = rs.getString("owner_id");
-                String status = rs.getString("status");
-                if (!ownerId.equalsIgnoreCase(actualOwnerId)) {
-                    return "Booking " + bookingId + " belongs to owner " + actualOwnerId + ", not your account (" + ownerId + ").";
-                }
-                return "Only PENDING bookings can be modified (current: " + status + ").";
-            }
         }
     }
 
@@ -698,10 +903,12 @@ public class Booking implements Comparable<Booking> {
                 rs.getString("owner_name"),
                 rs.getDate("start_date").toLocalDate(),
                 rs.getInt("duration_days"),
+                Math.max(1, rs.getInt("quantity")),
                 rs.getDouble("booking_amount"),
                 rs.getString("purpose")
         );
         b.setEndDate(rs.getDate("end_date").toLocalDate());
+        b.setReservedQuantity(rs.getInt("reserved_quantity"));
         b.setStatus(Status.valueOf(rs.getString("status")));
         b.setPaymentStatus(PaymentStatus.valueOf(rs.getString("payment_status")));
         Timestamp createdTs = rs.getTimestamp("created_at");
