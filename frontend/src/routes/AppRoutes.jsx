@@ -1,0 +1,85 @@
+import { Route, Routes } from 'react-router-dom'
+import DashboardLayout from '../layouts/DashboardLayout.jsx'
+import PublicLayout from '../layouts/PublicLayout.jsx'
+import Landing from '../pages/public/Landing.jsx'
+import Login from '../pages/public/Login.jsx'
+import NotFound from '../pages/public/NotFound.jsx'
+import Register from '../pages/public/Register.jsx'
+import Catalogue from '../pages/resources/Catalogue.jsx'
+import ResourceDetails from '../pages/resources/ResourceDetails.jsx'
+import MyResources from '../pages/owner/MyResources.jsx'
+import OwnerBookings from '../pages/owner/OwnerBookings.jsx'
+import OwnerDashboard from '../pages/owner/OwnerDashboard.jsx'
+import Requests from '../pages/owner/Requests.jsx'
+import Profile from '../pages/shared/Profile.jsx'
+import Transactions from '../pages/shared/Transactions.jsx'
+import MyBookings from '../pages/student/MyBookings.jsx'
+import StudentDashboard from '../pages/student/StudentDashboard.jsx'
+import { ownerNav, studentNav } from './navigation.js'
+import ProtectedRoute from './ProtectedRoute.jsx'
+
+/** Light panel for data pages shown inside the dark public layout. */
+function PublicPanel({ children }) {
+  return (
+    <div className="bg-paper text-ink-900 min-h-screen pt-24 pb-16">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">{children}</div>
+    </div>
+  )
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<Landing />} />
+        <Route
+          path="resources"
+          element={
+            <PublicPanel>
+              <Catalogue basePath="/resources" />
+            </PublicPanel>
+          }
+        />
+        <Route
+          path="resources/:id"
+          element={
+            <PublicPanel>
+              <ResourceDetails backPath="/resources" />
+            </PublicPanel>
+          }
+        />
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role="STUDENT" />}>
+        <Route element={<DashboardLayout role="Student" items={studentNav} />}>
+          <Route path="student" element={<StudentDashboard />} />
+          <Route path="student/browse" element={<Catalogue basePath="/student/browse" />} />
+          <Route path="student/browse/:id" element={<ResourceDetails backPath="/student/browse" />} />
+          <Route path="student/bookings" element={<MyBookings />} />
+          <Route
+            path="student/transactions"
+            element={<Transactions subtitle="Cash payments recorded by resource owners." />}
+          />
+          <Route path="student/profile" element={<Profile />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute role="OWNER" />}>
+        <Route element={<DashboardLayout role="Owner" items={ownerNav} />}>
+          <Route path="owner" element={<OwnerDashboard />} />
+          <Route path="owner/resources" element={<MyResources />} />
+          <Route path="owner/requests" element={<Requests />} />
+          <Route path="owner/bookings" element={<OwnerBookings />} />
+          <Route
+            path="owner/transactions"
+            element={<Transactions subtitle="Cash you have recorded for your resources." />}
+          />
+          <Route path="owner/profile" element={<Profile />} />
+        </Route>
+      </Route>
+    </Routes>
+  )
+}
