@@ -69,6 +69,8 @@ file is found.
 
 A fresh database includes these sample accounts:
 
+> **DEMO ONLY:** These accounts and passwords are public sample credentials created for local evaluation. Never reuse them for personal or production accounts.
+
 | Role | Email | Password |
 |---|---|---|
 | Student | `rahul@college.edu`, `sneha@college.edu`, `aarav@college.edu` | `Student@123` |
