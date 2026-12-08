@@ -1,9 +1,9 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import { resourceApi } from '../../api'
-import AvailabilityBar from '../../components/resources/AvailabilityBar.jsx'
+import { bookingApi, resourceApi } from '../../api'
 import { CATEGORIES } from '../../components/resources/categories.js'
+import InventoryStats from '../../components/resources/InventoryStats.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx'
 import { EmptyState, ErrorState, Loading, PageHeader } from '../../components/ui/states.jsx'
@@ -11,7 +11,10 @@ import useAsync from '../../hooks/useAsync.js'
 import { formatPrice } from '../../utils/format.js'
 import { AddResourceForm, EditDetailsForm, QuantityForm } from './ResourceForms.jsx'
 
-function ResourceRow({ resource, onAction }) {
+// Bookings are needed to split the stock into pending and borrowed units.
+const loadInventory = () => Promise.all([resourceApi.mine(), bookingApi.forOwner()])
+
+function ResourceRow({ resource, bookings, onAction }) {
   const { label, icon: Icon, tone } = CATEGORIES[resource.category] ?? CATEGORIES.OTHER
 
   return (
@@ -37,7 +40,7 @@ function ResourceRow({ resource, onAction }) {
       </div>
 
       <div className="mt-4">
-        <AvailabilityBar available={resource.availableQuantity} total={resource.totalQuantity} />
+        <InventoryStats resource={resource} bookings={bookings} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -63,7 +66,8 @@ function ResourceRow({ resource, onAction }) {
 }
 
 export default function MyResources() {
-  const { data: resources, error, reload } = useAsync(resourceApi.mine)
+  const { data, error, reload } = useAsync(loadInventory)
+  const [resources, bookings] = data ?? []
   const [dialog, setDialog] = useState(null) // { type, resource }
   const close = () => setDialog(null)
   const formProps = { onSaved: reload, onClose: close }
@@ -89,6 +93,7 @@ export default function MyResources() {
             <ResourceRow
               key={resource.resourceId}
               resource={resource}
+              bookings={bookings}
               onAction={(type, item) => setDialog({ type, resource: item })}
             />
           ))}

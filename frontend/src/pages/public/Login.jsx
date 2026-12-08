@@ -8,7 +8,7 @@ import AuthCard from './AuthCard.jsx'
 export default function Login() {
   const { user, login } = useAuth()
   const { state } = useLocation()
-  const [form, setForm] = useState({ email: state?.email ?? '', password: '' })
+  const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -62,6 +62,7 @@ export default function Login() {
           label="University email"
           type="email"
           autoComplete="email"
+          placeholder="Enter your email"
           value={form.email}
           onChange={set('email')}
         />
@@ -69,6 +70,7 @@ export default function Login() {
           label="Password"
           type="password"
           autoComplete="current-password"
+          placeholder="Enter your password"
           value={form.password}
           onChange={set('password')}
         />
