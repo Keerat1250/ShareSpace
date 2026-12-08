@@ -1,5 +1,4 @@
 import { motion } from 'motion/react'
-import SampleDataNotice from '../../components/ui/SampleDataNotice.jsx'
 
 export default function AuthCard({ title, subtitle, children, footer }) {
   return (
@@ -15,11 +14,7 @@ export default function AuthCard({ title, subtitle, children, footer }) {
         <h1 className="text-3xl font-bold">{title}</h1>
         <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
         <div className="mt-6">{children}</div>
-        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
-        <div className="mt-5">
-          <SampleDataNotice />
-        </div>
-      </motion.div>
+        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>      </motion.div>
     </section>
   )
 }
