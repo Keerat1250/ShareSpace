@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { bookingApi, paymentApi, resourceApi } from '../../api'
 import DueNote from '../../components/bookings/DueNote.jsx'
 import CountUp from '../../components/motion/CountUp.jsx'
-import AvailabilityBar from '../../components/resources/AvailabilityBar.jsx'
+import InventoryStats from '../../components/resources/InventoryStats.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Stat from '../../components/ui/Stat.jsx'
 import { EmptyState, ErrorState, Loading, PageHeader } from '../../components/ui/states.jsx'
@@ -108,7 +108,7 @@ export default function OwnerDashboard() {
             {resources.map((r) => (
               <li key={r.resourceId}>
                 <p className="mb-1 text-sm font-bold">{r.name}</p>
-                <AvailabilityBar available={r.availableQuantity} total={r.totalQuantity} />
+                <InventoryStats resource={r} bookings={bookings} />
               </li>
             ))}
           </ul>
