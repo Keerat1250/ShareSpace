@@ -1,16 +1,14 @@
-# React + Vite
+# ShareSpace frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React application for students and owners. Setup and run instructions are in the
+[project README](../README.md). It needs the Java API running on port 7070.
 
-Currently, two official plugins are available:
+| Folder | Contents |
+|---|---|
+| `src/api` | Every call to the Java API |
+| `src/pages` | Screens: public, resources, student, owner, shared |
+| `src/layouts`, `src/routes` | Page frames, routes and role protection |
+| `src/components` | Reusable interface, animation and 3D pieces |
+| `src/context`, `src/hooks`, `src/utils` | Login state, data loading, formatting, validation |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Checks, from this folder: `npm run lint` and `npm run build`.
