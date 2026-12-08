@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-// TEMPORARY: sample sign-in buttons, removed in Phase 5
-import { SAMPLE_ACCOUNTS, SAMPLE_PASSWORD } from '../../api/mock/fixtures.js'
 import Button from '../../components/ui/Button.jsx'
 import Field from '../../components/ui/Field.jsx'
 import { homeFor, useAuth } from '../../context/AuthContext.js'
@@ -83,20 +81,6 @@ export default function Login() {
           {sending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        {Object.entries(SAMPLE_ACCOUNTS).map(([role, email]) => (
-          <Button
-            key={role}
-            variant="outline"
-            size="sm"
-            disabled={sending}
-            onClick={() => submit({ email, password: SAMPLE_PASSWORD })}
-          >
-            Sample {role}
-          </Button>
-        ))}
-      </div>
     </AuthCard>
   )
 }

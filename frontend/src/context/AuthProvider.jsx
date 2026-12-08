@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { authApi } from '../api'
+import { authApi, onSessionExpired } from '../api'
 import { AuthContext } from './AuthContext.js'
 
 export default function AuthProvider({ children }) {
@@ -9,6 +9,8 @@ export default function AuthProvider({ children }) {
   const refresh = useCallback(() => authApi.me().then(setUser, () => setUser(null)), [])
 
   useEffect(() => {
+    // If the session ends (timeout or server restart), protected pages go to login.
+    onSessionExpired(() => setUser(null))
     refresh()
   }, [refresh])
 

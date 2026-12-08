@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import PageTransition from '../components/motion/PageTransition.jsx'
 import Logo from '../components/ui/Logo.jsx'
-import SampleDataNotice from '../components/ui/SampleDataNotice.jsx'
 import { useAuth } from '../context/AuthContext.js'
 
 function Sidebar({ role, items, onNavigate }) {
@@ -111,9 +110,6 @@ export default function DashboardLayout({ role, items }) {
       )}
 
       <main className="mx-auto max-w-6xl p-4 sm:p-8">
-        <div className="mb-5">
-          <SampleDataNotice />
-        </div>
         <PageTransition>
           <Outlet />
         </PageTransition>
