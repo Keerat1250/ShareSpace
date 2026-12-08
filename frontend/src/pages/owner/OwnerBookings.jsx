@@ -1,0 +1,96 @@
+import { Info } from 'lucide-react'
+import { useState } from 'react'
+import { bookingApi, paymentApi } from '../../api'
+import BookingCard from '../../components/bookings/BookingCard.jsx'
+import Button from '../../components/ui/Button.jsx'
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx'
+import Field from '../../components/ui/Field.jsx'
+import { EmptyState, ErrorState, Loading, PageHeader } from '../../components/ui/states.jsx'
+import Tabs from '../../components/ui/Tabs.jsx'
+import useAsync from '../../hooks/useAsync.js'
+import { formatMoney } from '../../utils/format.js'
+
+const TABS = [
+  ['OUTSTANDING', 'Outstanding returns'],
+  ['UNPAID', 'Awaiting payment'],
+  ['ALL', 'All history'],
+]
+
+const filters = {
+  // Approved and not yet returned, most urgent first
+  OUTSTANDING: (list) =>
+    list.filter((b) => b.status === 'APPROVED').toSorted((a, b) => a.endDate.localeCompare(b.endDate)),
+  UNPAID: (list) => list.filter((b) => b.status === 'APPROVED' && b.paymentStatus === 'UNPAID'),
+  ALL: (list) => list,
+}
+
+function PaymentModal({ booking, onDone, onClose }) {
+  const [amount, setAmount] = useState(String(booking.bookingAmount))
+
+  return (
+    <ConfirmModal
+      title="Record cash payment"
+      confirmLabel="Record payment"
+      success="Cash payment recorded."
+      run={() => paymentApi.record(booking.bookingId, amount.trim() === '' ? NaN : Number(amount))}
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <p>
+        {booking.studentName} · {booking.resourceName} ({booking.bookingId}). Expected:{' '}
+        <strong>{formatMoney(booking.bookingAmount)}</strong>
+      </p>
+      <Field
+        label="Cash received (₹)"
+        type="number"
+        min="0"
+        step="0.01"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+      />
+    </ConfirmModal>
+  )
+}
+
+export default function OwnerBookings() {
+  const { data: bookings, error, reload } = useAsync(bookingApi.forOwner)
+  const [tab, setTab] = useState('OUTSTANDING')
+  const [paying, setPaying] = useState(null)
+  const shown = bookings && filters[tab](bookings)
+
+  return (
+    <>
+      <PageHeader title="Bookings and returns" subtitle="Follow due dates and record cash payments." />
+
+      <p className="mb-5 flex gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+        <Info className="size-5 shrink-0" aria-hidden="true" />
+        Students confirm returns from their own account. Record the cash before they do, because it
+        cannot be recorded after a return.
+      </p>
+
+      <Tabs options={TABS} value={tab} onChange={setTab} />
+
+      {error ? (
+        <ErrorState error={error} onRetry={reload} />
+      ) : !shown ? (
+        <Loading />
+      ) : shown.length === 0 ? (
+        <EmptyState title="Nothing here" />
+      ) : (
+        <div className="space-y-4">
+          {shown.map((booking) => (
+            <BookingCard key={booking.bookingId} booking={booking} viewer="OWNER">
+              {booking.status === 'APPROVED' && booking.paymentStatus === 'UNPAID' && (
+                <Button variant="dark" size="sm" onClick={() => setPaying(booking)}>
+                  Record payment
+                </Button>
+              )}
+            </BookingCard>
+          ))}
+        </div>
+      )}
+
+      {paying && <PaymentModal booking={paying} onDone={reload} onClose={() => setPaying(null)} />}
+    </>
+  )
+}
