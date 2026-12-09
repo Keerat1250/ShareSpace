@@ -1,7 +1,10 @@
+# Java build output
 out/
 bin/
 *.class
+target/
 
+# IDE settings
 .vscode/
 .idea/
 *.iml
@@ -9,17 +12,20 @@ bin/
 .project
 .classpath
 
+# Database credentials
 database.properties
 database.local.properties
 *.local.properties
 
+# Logs
 *.log
 
+# OS files
 .DS_Store
 Thumbs.db
 
-# Maven build output
-target/
-
-api/TEST_ACCOUNTS.md
+# Claude local configuration
 .claude/
+
+# Local test credentials
+api/TEST_ACCOUNTS.md
