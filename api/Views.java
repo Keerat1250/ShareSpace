@@ -15,7 +15,8 @@ public final class Views {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Profile(String userId, String name, String email, String phone, String role,
                           String status, String department, String rollNumber, Integer borrowLimit,
-                          Integer activeBookingsCount, Integer totalResourcesListed) {
+                          Integer activeBookingsCount, Integer totalResourcesListed,
+                          String registeredAt) {
     }
 
     public record ResourceView(String resourceId, String name, String category, String description,
@@ -33,6 +34,10 @@ public final class Views {
     public record TransactionView(String transactionId, String bookingId, double amount,
                                   String paymentMethod, String paymentStatus, String recordedBy,
                                   String createdAt) {
+    }
+
+    /** student holds the contact details of the borrower. */
+    public record OverdueView(BookingView booking, long daysOverdue, Profile student) {
     }
 
     /** Matches the text line built by Booking.queryTransactions. */
@@ -79,7 +84,13 @@ public final class Views {
 
         return new Profile(user.getUserId(), user.getName(), user.getEmail(), user.getPhone(),
                 user.getRole().name(), user.getStatus(), user.getDepartment(),
-                rollNumber, borrowLimit, activeBookings, resourcesListed);
+                rollNumber, borrowLimit, activeBookings, resourcesListed,
+                user.getCreatedAt().toString());
+    }
+
+    public static Profile adminProfile(Admin admin) {
+        return new Profile(admin.getUserId(), admin.getName(), admin.getEmail(), null, "ADMIN",
+                "ACTIVE", null, null, null, null, null, null);
     }
 
     public static ResourceView resource(Resource r) {

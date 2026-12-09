@@ -74,9 +74,15 @@ public class ApiServer {
         config.routes.post("/api/bookings/{id}/approve", inTurn(BookingRoutes::approve));
         config.routes.post("/api/bookings/{id}/reject", inTurn(BookingRoutes::reject));
         config.routes.post("/api/bookings/{id}/payment", inTurn(BookingRoutes::recordPayment));
+        config.routes.post("/api/bookings/{id}/confirm-return", inTurn(BookingRoutes::confirmReturn));
         config.routes.get("/api/owner/bookings", inTurn(BookingRoutes::forOwner));
         config.routes.get("/api/owner/requests", inTurn(BookingRoutes::pendingForOwner));
         config.routes.get("/api/transactions", inTurn(BookingRoutes::transactions));
+
+        // Each of these checks for the admin on the server. The admin only reads.
+        config.routes.get("/api/admin/users", inTurn(AdminRoutes::users));
+        config.routes.get("/api/admin/bookings", inTurn(AdminRoutes::bookings));
+        config.routes.get("/api/admin/overdue", inTurn(AdminRoutes::overdue));
 
         // Errors: business rules keep the backend's own message.
         config.routes.exception(ApiException.class, (e, ctx) -> error(ctx, e.getStatus(), e.getMessage()));

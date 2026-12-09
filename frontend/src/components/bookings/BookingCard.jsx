@@ -62,7 +62,7 @@ export default function BookingCard({ booking, viewer = 'STUDENT', children }) {
 
       <Tracker status={booking.status} />
       {booking.status === 'APPROVED' && <DueNote days={daysUntil(booking.endDate)} />}
-      {children && <div className="mt-4 flex justify-end gap-3">{children}</div>}
+      {children && <div className="mt-4 flex flex-wrap justify-end gap-3">{children}</div>}
     </article>
   )
 }

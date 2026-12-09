@@ -29,10 +29,22 @@ public final class AuthRoutes {
         ctx.status(201).json(Views.profile(owner));
     }
 
-    public static void login(Context ctx) throws InvalidUserException {
+    /** One login for every role. The admin is checked first because it has its own password hash. */
+    public static void login(Context ctx) throws InvalidUserException, SQLException {
         Input in = Input.of(ctx);
         String email = in.text("email", "Email", 100);
         String password = in.text("password", "Password", 100);
+
+        Admin admin = Admin.findByEmail(email);
+        if (admin != null) {
+            if (!admin.acceptsPassword(password)) {
+                throw new ApiException(401, "Incorrect password."); // same wording as for students
+            }
+            Auth.signInAdmin(ctx, admin);
+            ctx.json(Views.adminProfile(admin));
+            return;
+        }
+
         try {
             User user = User.login(email, password);
             Auth.signIn(ctx, user);
@@ -51,7 +63,8 @@ public final class AuthRoutes {
     }
 
     public static void me(Context ctx) throws SQLException {
-        ctx.json(Views.profile(Auth.requireUser(ctx)));
+        Admin admin = Auth.currentAdmin(ctx);
+        ctx.json(admin != null ? Views.adminProfile(admin) : Views.profile(Auth.requireUser(ctx)));
     }
 
     /**

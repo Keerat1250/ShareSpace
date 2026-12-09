@@ -52,10 +52,35 @@ function PaymentModal({ booking, onDone, onClose }) {
   )
 }
 
+function ReturnModal({ booking, onDone, onClose }) {
+  return (
+    <ConfirmModal
+      title="Confirm return?"
+      confirmLabel="Confirm return"
+      success="Return confirmed and stock updated."
+      run={() => bookingApi.confirmReturn(booking.bookingId)}
+      onDone={onDone}
+      onClose={onClose}
+    >
+      <p>
+        {booking.studentName} · {booking.resourceName} × {booking.quantity} ({booking.bookingId}).
+        Confirm only after you have the item back.
+      </p>
+      {booking.paymentStatus === 'UNPAID' && (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+          This booking is unpaid. Payment cannot be recorded after a return, so record any cash
+          first.
+        </p>
+      )}
+    </ConfirmModal>
+  )
+}
+
 export default function OwnerBookings() {
   const { data: bookings, error, reload } = useAsync(bookingApi.forOwner)
   const [tab, setTab] = useState('OUTSTANDING')
   const [paying, setPaying] = useState(null)
+  const [returning, setReturning] = useState(null)
   const shown = bookings && filters[tab](bookings)
 
   return (
@@ -64,8 +89,8 @@ export default function OwnerBookings() {
 
       <p className="mb-5 flex gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
         <Info className="size-5 shrink-0" aria-hidden="true" />
-        Students confirm returns from their own account. Record the cash before they do, because it
-        cannot be recorded after a return.
+        You or the student can confirm a return. Record the cash first, because it cannot be recorded
+        after a return.
       </p>
 
       <Tabs options={TABS} value={tab} onChange={setTab} />
@@ -80,10 +105,17 @@ export default function OwnerBookings() {
         <div className="space-y-4">
           {shown.map((booking) => (
             <BookingCard key={booking.bookingId} booking={booking} viewer="OWNER">
-              {booking.status === 'APPROVED' && booking.paymentStatus === 'UNPAID' && (
-                <Button variant="dark" size="sm" onClick={() => setPaying(booking)}>
-                  Record payment
-                </Button>
+              {booking.status === 'APPROVED' && (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setReturning(booking)}>
+                    Confirm return
+                  </Button>
+                  {booking.paymentStatus === 'UNPAID' && (
+                    <Button variant="dark" size="sm" onClick={() => setPaying(booking)}>
+                      Record payment
+                    </Button>
+                  )}
+                </>
               )}
             </BookingCard>
           ))}
@@ -91,6 +123,9 @@ export default function OwnerBookings() {
       )}
 
       {paying && <PaymentModal booking={paying} onDone={reload} onClose={() => setPaying(null)} />}
+      {returning && (
+        <ReturnModal booking={returning} onDone={reload} onClose={() => setReturning(null)} />
+      )}
     </>
   )
 }

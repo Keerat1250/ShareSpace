@@ -4,4 +4,6 @@ export const AuthContext = createContext(null)
 
 export const useAuth = () => useContext(AuthContext)
 
-export const homeFor = (user) => (user?.role === 'OWNER' ? '/owner' : '/student')
+const HOMES = { ADMIN: '/admin/dashboard', OWNER: '/owner', STUDENT: '/student' }
+
+export const homeFor = (user) => HOMES[user?.role] ?? '/student'

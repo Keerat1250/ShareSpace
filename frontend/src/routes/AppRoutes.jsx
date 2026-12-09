@@ -1,6 +1,11 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 import PublicLayout from '../layouts/PublicLayout.jsx'
+import AdminDashboard from '../pages/admin/AdminDashboard.jsx'
+import BookingManagement from '../pages/admin/BookingManagement.jsx'
+import OverdueBookings from '../pages/admin/OverdueBookings.jsx'
+import ResourceMonitoring from '../pages/admin/ResourceMonitoring.jsx'
+import UserManagement from '../pages/admin/UserManagement.jsx'
 import Landing from '../pages/public/Landing.jsx'
 import Login from '../pages/public/Login.jsx'
 import NotFound from '../pages/public/NotFound.jsx'
@@ -15,7 +20,7 @@ import Profile from '../pages/shared/Profile.jsx'
 import Transactions from '../pages/shared/Transactions.jsx'
 import MyBookings from '../pages/student/MyBookings.jsx'
 import StudentDashboard from '../pages/student/StudentDashboard.jsx'
-import { ownerNav, studentNav } from './navigation.js'
+import { adminNav, ownerNav, studentNav } from './navigation.js'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
 /** Light panel for data pages shown inside the dark public layout. */
@@ -51,6 +56,17 @@ export default function AppRoutes() {
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role="ADMIN" />}>
+        <Route element={<DashboardLayout role="Admin" items={adminNav} />}>
+          <Route path="admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="admin/dashboard" element={<AdminDashboard />} />
+          <Route path="admin/overdue" element={<OverdueBookings />} />
+          <Route path="admin/users" element={<UserManagement />} />
+          <Route path="admin/resources" element={<ResourceMonitoring />} />
+          <Route path="admin/bookings" element={<BookingManagement />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute role="STUDENT" />}>

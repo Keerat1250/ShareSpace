@@ -81,6 +81,17 @@ public final class BookingRoutes {
         ctx.status(201).json(recorded);
     }
 
+    /** The owner confirms the item is back. */
+    public static void confirmReturn(Context ctx) throws SQLException, BookingException {
+        Owner owner = Auth.requireOwner(ctx);
+        Booking booking = Booking.findById(ctx.pathParam("id"));
+        if (booking == null || !owner.getUserId().equalsIgnoreCase(booking.getOwnerId())) {
+            throw new ApiException(404, "Booking not found or not yours.");
+        }
+        Booking.returnBooking(booking.getBookingId(), booking.getStudentId());
+        sendBooking(ctx);
+    }
+
     // ----- Either role -----
 
     /** One booking, visible only to its student and its owner. */

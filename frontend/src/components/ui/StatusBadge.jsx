@@ -6,6 +6,7 @@ const styles = {
   CANCELLED: 'bg-slate-200 text-slate-700',
   PAID: 'bg-emerald-100 text-emerald-800',
   UNPAID: 'bg-orange-100 text-orange-800',
+  OVERDUE: 'bg-rose-100 text-rose-800',
 }
 
 export default function StatusBadge({ status }) {
