@@ -21,6 +21,13 @@ export const authApi = {
   updateProfile: (changes) => http.patch('/me', changes),
 }
 
+// Only the admin can use these. The server checks every one of them.
+export const adminApi = {
+  users: () => http.get('/admin/users'),
+  bookings: () => http.get('/admin/bookings'),
+  overdue: () => http.get('/admin/overdue'),
+}
+
 export const resourceApi = {
   list: ({ search, category, availableOnly, sort } = {}) =>
     http.get('/resources', {
@@ -52,6 +59,7 @@ export const bookingApi = {
   forOwner: () => http.get('/owner/bookings'),
   approve: (id) => bookingAction(id, 'approve'),
   reject: (id) => bookingAction(id, 'reject'),
+  confirmReturn: (id) => bookingAction(id, 'confirm-return'),
 }
 
 export const paymentApi = {

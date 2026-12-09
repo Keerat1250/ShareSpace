@@ -38,7 +38,7 @@ export default function Login() {
   return (
     <AuthCard
       title="Welcome back"
-      subtitle="Log in to your student or owner account."
+      subtitle="Log in to your ShareSpace account."
       footer={
         <>
           New here?{' '}
