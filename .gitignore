@@ -17,3 +17,9 @@ database.local.properties
 
 .DS_Store
 Thumbs.db
+
+# Maven build output
+target/
+
+api/TEST_ACCOUNTS.md
+.claude/
