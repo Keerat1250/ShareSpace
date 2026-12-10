@@ -280,7 +280,7 @@ public class Booking implements Comparable<Booking> {
         String cleanOwnerId = ownerId.trim();
 
         String selectBkgSql = "SELECT b.resource_id, b.student_id, b.owner_id AS booking_owner_id, " +
-                "b.status, b.quantity, b.reserved_quantity, r.owner_id AS resource_owner_id " +
+                "b.status, b.quantity, b.reserved_quantity, b.end_date, r.owner_id AS resource_owner_id " +
                 "FROM bookings b JOIN resources r ON b.resource_id = r.resource_id " +
                 "WHERE b.booking_id = ? FOR UPDATE";
         String reserveMissingSql = "UPDATE resources SET available_quantity = available_quantity - ? " +
@@ -316,6 +316,11 @@ public class Booking implements Comparable<Booking> {
                     String status = rs.getString("status");
                     if (!"PENDING".equalsIgnoreCase(status)) {
                         throw new BookingException("Only PENDING bookings can be approved (current: " + status + ").");
+                    }
+                    LocalDate endDate = rs.getDate("end_date").toLocalDate();
+                    if (endDate.isBefore(LocalDate.now())) {
+                        throw new BookingException("Cannot approve: the return date (" + endDate
+                                + ") has already passed. Reject this request instead.");
                     }
                     resourceId = rs.getString("resource_id");
                     studentId = rs.getString("student_id");
