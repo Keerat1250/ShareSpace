@@ -25,7 +25,7 @@ export default function ConfirmModal({ title, confirmLabel, success, run, onDone
 
   return (
     <Modal title={title} onClose={onClose}>
-      <div className="mt-3 space-y-3 text-sm text-slate-600">{children}</div>
+      <div className="mt-3 space-y-3 text-sm text-slate-300">{children}</div>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="outline" size="sm" onClick={onClose}>
           Not now

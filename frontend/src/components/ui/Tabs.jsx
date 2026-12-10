@@ -9,7 +9,9 @@ export default function Tabs({ options, value, onChange }) {
           aria-pressed={value === option}
           onClick={() => onChange(option)}
           className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition ${
-            value === option ? 'bg-ink-900 text-white' : 'border border-slate-200 bg-white'
+            value === option
+              ? 'border border-brand-400 bg-brand-400/15 text-white'
+              : 'border border-line bg-surface text-slate-300 hover:text-white'
           }`}
         >
           {label}

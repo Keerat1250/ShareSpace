@@ -4,7 +4,7 @@ export default function Details({ rows }) {
     <dl className="mt-3 space-y-1.5 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-4">
-          <dt className="text-slate-500">{label}</dt>
+          <dt className="text-slate-400">{label}</dt>
           <dd className="min-w-0 text-right font-medium wrap-break-word">
             {value === 0 ? 0 : value || '—'}
           </dd>

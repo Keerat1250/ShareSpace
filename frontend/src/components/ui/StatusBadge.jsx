@@ -1,12 +1,12 @@
 const styles = {
-  PENDING: 'bg-amber-100 text-amber-800',
-  APPROVED: 'bg-teal-100 text-teal-800',
-  RETURNED: 'bg-sky-100 text-sky-800',
-  REJECTED: 'bg-rose-100 text-rose-800',
-  CANCELLED: 'bg-slate-200 text-slate-700',
-  PAID: 'bg-emerald-100 text-emerald-800',
-  UNPAID: 'bg-orange-100 text-orange-800',
-  OVERDUE: 'bg-rose-100 text-rose-800',
+  PENDING: 'bg-amber-400/15 text-amber-200',
+  APPROVED: 'bg-brand-400/15 text-brand-300',
+  RETURNED: 'bg-sky-400/15 text-sky-200',
+  REJECTED: 'bg-rose-400/15 text-rose-300',
+  CANCELLED: 'bg-white/10 text-slate-300',
+  PAID: 'bg-emerald-400/15 text-emerald-300',
+  UNPAID: 'bg-orange-400/15 text-orange-300',
+  OVERDUE: 'bg-rose-400/15 text-rose-300',
 }
 
 export default function StatusBadge({ status }) {
