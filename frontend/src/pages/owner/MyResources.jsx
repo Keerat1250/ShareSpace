@@ -22,18 +22,18 @@ function ResourceRow({ resource, bookings, onAction }) {
       layout
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-3xl border border-slate-200 bg-white p-5"
+      className="card p-5"
     >
       <div className="flex gap-4">
         <div className={`grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${tone}`}>
           <Icon className="text-white" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-brand-700 text-xs font-semibold uppercase">
+          <p className="text-brand-300 text-xs font-semibold uppercase">
             {label} · {resource.resourceId}
           </p>
           <h3 className="text-lg font-bold">{resource.name}</h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-400">
             {resource.location} · {formatPrice(resource.pricePerDay)}
           </p>
         </div>
@@ -54,7 +54,7 @@ function ResourceRow({ resource, bookings, onAction }) {
         <Button
           variant="outline"
           size="sm"
-          className="ml-auto text-rose-600"
+          className="ml-auto text-rose-400"
           onClick={() => onAction('delete', resource)}
           aria-label={`Delete ${resource.name}`}
         >
@@ -75,7 +75,7 @@ export default function MyResources() {
   return (
     <>
       <PageHeader title="My resources" subtitle="Add items and keep stock and fees up to date.">
-        <Button variant="dark" size="sm" onClick={() => setDialog({ type: 'add' })}>
+        <Button size="sm" onClick={() => setDialog({ type: 'add' })}>
           <Plus className="size-4" aria-hidden="true" />
           Add resource
         </Button>

@@ -67,7 +67,7 @@ function ReturnModal({ booking, onDone, onClose }) {
         Confirm only after you have the item back.
       </p>
       {booking.paymentStatus === 'UNPAID' && (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+        <p className="rounded-xl bg-amber-400/10 px-4 py-3 text-amber-200">
           This booking is unpaid. Payment cannot be recorded after a return, so record any cash
           first.
         </p>
@@ -87,7 +87,7 @@ export default function OwnerBookings() {
     <>
       <PageHeader title="Bookings and returns" subtitle="Follow due dates and record cash payments." />
 
-      <p className="mb-5 flex gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+      <p className="mb-5 flex gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm text-sky-200">
         <Info className="size-5 shrink-0" aria-hidden="true" />
         You or the student can confirm a return. Record the cash first, because it cannot be recorded
         after a return.
@@ -111,7 +111,7 @@ export default function OwnerBookings() {
                     Confirm return
                   </Button>
                   {booking.paymentStatus === 'UNPAID' && (
-                    <Button variant="dark" size="sm" onClick={() => setPaying(booking)}>
+                    <Button size="sm" onClick={() => setPaying(booking)}>
                       Record payment
                     </Button>
                   )}

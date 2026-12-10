@@ -1,162 +1,214 @@
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { motion } from 'motion/react'
-import CountUp from '../../components/motion/CountUp.jsx'
+import { useState } from 'react'
 import Reveal from '../../components/motion/Reveal.jsx'
-import HeroVisual from '../../components/three/HeroVisual.jsx'
+import { CATEGORIES } from '../../components/resources/categories.js'
+import ProductPhoto from '../../components/resources/ProductPhoto.jsx'
+import HeroOrbit from '../../components/hero/HeroOrbit.jsx'
 import Button from '../../components/ui/Button.jsx'
-import TiltCard from '../../components/ui/TiltCard.jsx'
-import { categories, roles, stats, steps } from './landingContent.js'
+import { Wordmark } from '../../components/ui/Logo.jsx'
+import { categories, roles, rules, steps } from './landingContent.js'
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
 }
 
-function SectionHeading({ eyebrow, title }) {
+function SectionHeading({ title, text }) {
   return (
-    <Reveal className="mx-auto max-w-2xl text-center">
-      <p className="text-brand-300 text-xs font-semibold tracking-[0.2em] uppercase">{eyebrow}</p>
-      <h2 className="mt-3 text-3xl font-bold text-white sm:text-4xl">{title}</h2>
+    <Reveal className="max-w-2xl">
+      <h2 className="text-3xl font-extrabold text-white sm:text-4xl">{title}</h2>
+      <p className="mt-2 text-slate-400">{text}</p>
     </Reveal>
   )
 }
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden pt-24 lg:pt-28">
-      <div className="bg-grid pointer-events-none absolute inset-0" />
-      <div className="bg-brand-500/20 pointer-events-none absolute -top-40 -left-32 size-128 rounded-full blur-3xl" />
-      <div className="bg-accent-500/10 pointer-events-none absolute top-40 -right-40 size-128 rounded-full blur-3xl" />
-
-      <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
-        <motion.div initial="hidden" animate="show" transition={{ staggerChildren: 0.1 }}>
-          <motion.p
-            variants={rise}
-            className="glass inline-block rounded-full px-4 py-1.5 text-xs font-semibold text-white"
-          >
-            College resource sharing
-          </motion.p>
-          <motion.h1
-            variants={rise}
-            className="mt-6 text-5xl leading-[1.05] font-extrabold text-white sm:text-6xl xl:text-7xl"
-          >
-            Borrow it. <br />
-            <span className="text-gradient">Don&apos;t buy it.</span>
+    <section className="page pt-28 pb-20">
+      <motion.div initial="hidden" animate="show" transition={{ staggerChildren: 0.12 }}>
+        {/* Name on the left, what it is on the right, joined by one rule. */}
+        <div className="border-gold-300/25 flex flex-col gap-4 border-b pb-7 md:flex-row md:items-end md:justify-between">
+          <motion.h1 variants={rise}>
+            <Wordmark className="text-gold-200 text-[clamp(3.25rem,8.5vw,7rem)] tracking-normal" />
           </motion.h1>
-          <motion.p variants={rise} className="mt-6 max-w-lg text-lg text-slate-300">
-            Laptops, cameras, projectors and lab gear already on campus, requested online and
-            approved by the people who own them.
+          <motion.p variants={rise} className="md:pb-3 md:text-right">
+            <span className="block text-xs font-semibold tracking-[0.2em] text-slate-200 uppercase sm:text-sm">
+              The college lending desk
+            </span>
+            <span className="mt-1 block text-sm text-slate-400">Students borrow · Owners approve</span>
           </motion.p>
-          <motion.div variants={rise} className="mt-9 flex flex-wrap gap-3">
-            <Button to="/resources" size="lg">
+        </div>
+      </motion.div>
+
+      <div className="mt-6 grid items-center gap-8 lg:grid-cols-2">
+        <motion.div initial="hidden" animate="show" transition={{ staggerChildren: 0.1 }}>
+          {/* w-fit keeps the gradient as wide as the words, so both colours show */}
+          <motion.h2
+            variants={rise}
+            className="to-gold-300 via-gold-200 w-fit bg-linear-to-r from-white from-20% bg-clip-text pb-1 text-[clamp(1.5rem,7vw,2.25rem)] leading-tight font-bold text-transparent"
+          >
+            <span className="block text-balance">Everything You Need.</span>
+            <span className="block text-balance">Nothing You Need to Own.</span>
+          </motion.h2>
+          <motion.p variants={rise} className="mt-4 max-w-lg text-lg leading-relaxed text-slate-300">
+            Need a camera for a weekend or a projector for a presentation? Request equipment that
+            is already on campus, and the person who owns it says yes or no.
+          </motion.p>
+          <motion.div variants={rise} className="mt-7 flex flex-wrap gap-3">
+            <Button to="/resources">
               Browse resources
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
-            <Button to="/register" variant="secondary" size="lg">
+            <Button to="/register" variant="secondary">
               Share your equipment
             </Button>
           </motion.div>
+          {/* The booking rules, set as one specification strip */}
+          <motion.dl
+            variants={rise}
+            className="mt-10 grid max-w-lg grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-5"
+          >
+            {rules.map((rule) => (
+              <div key={rule.label} className="flex flex-col px-4 first:pl-0 last:pr-0">
+                <dt className="order-2 mt-1 text-xs leading-snug text-slate-400">{rule.label}</dt>
+                <dd className="font-display text-2xl font-bold text-white">
+                  {rule.value}
+                  {rule.unit && (
+                    <span className="text-brand-300 ml-1 text-sm font-semibold">{rule.unit}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </motion.dl>
         </motion.div>
 
-        <HeroVisual />
+        <HeroOrbit />
       </div>
     </section>
   )
 }
 
-function Stats() {
+/** The line joining the steps. It draws itself once, when scrolled into view. */
+function Connector({ from, className }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 sm:px-6">
-      <Reveal>
-        <dl className="glass grid grid-cols-2 gap-y-8 rounded-3xl px-4 py-8 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse px-2 text-center">
-              <dt className="mt-1 text-sm text-slate-400">{stat.label}</dt>
-              <dd className="font-display text-4xl font-bold text-white">
-                <CountUp value={stat.value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Reveal>
-    </section>
+    <motion.span
+      aria-hidden="true"
+      initial={from}
+      whileInView={{ scaleX: 1, scaleY: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 1.2, ease: 'easeInOut' }}
+      className={`from-brand-400 to-gold-300 absolute ${className}`}
+    />
   )
 }
 
+/** A timeline: across the page on large screens, down the page on phones. */
 function HowItWorks() {
   return (
-    <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-24 sm:px-6">
-      <SectionHeading eyebrow="How it works" title="From request to return" />
-      <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(({ icon: Icon, title, text }, index) => (
-          <li key={title}>
-            <Reveal delay={index * 0.08} className="h-full">
-              <TiltCard className="glass hover:border-brand-400/40 relative h-full rounded-3xl p-6 transition-colors">
-                <span className="font-display absolute top-5 right-6 text-4xl font-bold text-white/10">
-                  {index + 1}
-                </span>
-                <div className="bg-brand-400/15 text-brand-300 grid size-12 place-items-center rounded-2xl">
+    <section id="how-it-works" className="page scroll-mt-18 py-20">
+      <SectionHeading title="From request to return" text="Follow one booking from start to finish." />
+
+      <div className="relative mt-12">
+        <Connector from={{ scaleY: 0 }} className="top-2 bottom-2 left-7 w-0.5 origin-top bg-linear-to-b lg:hidden" />
+        <Connector from={{ scaleX: 0 }} className="top-7 right-[calc(25%-3.25rem)] left-7 hidden h-0.5 origin-left bg-linear-to-r lg:block" />
+
+        <ol className="relative grid gap-10 lg:grid-cols-4 lg:gap-8">
+          {steps.map(({ icon: Icon, who, title, text, status }, index) => (
+            <li key={title}>
+              <Reveal delay={index * 0.15} className="flex gap-5 lg:block">
+                <span className="bg-ink-950 border-brand-400 text-brand-300 grid size-14 shrink-0 place-items-center rounded-full border-2">
                   <Icon aria-hidden="true" />
+                </span>
+                <div className="lg:mt-6">
+                  <p className="text-sm font-semibold text-slate-400">
+                    Step {index + 1} · {who}
+                  </p>
+                  <h3 className="mt-1 text-xl font-bold text-white">{title}</h3>
+                  <p className="mt-2 leading-relaxed text-slate-300">{text}</p>
+                  {status && <p className="text-gold-300 mt-3 text-sm font-semibold">{status}</p>}
                 </div>
-                <h3 className="mt-6 text-lg font-semibold text-white">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>
-              </TiltCard>
-            </Reveal>
-          </li>
-        ))}
-      </ol>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
 
+/** One modest photo beside the categories; it follows the pointer or keyboard. */
 function Categories() {
+  const [active, setActive] = useState(categories[0])
+  const photo = (item) => `/products/${item.photo}.jpg`
+  const asResource = (item) => ({ name: CATEGORIES[item.key].label, category: item.key })
+
   return (
-    <section id="categories" className="mx-auto max-w-6xl scroll-mt-16 px-4 pb-24 sm:px-6">
-      <SectionHeading eyebrow="Categories" title="What can be shared" />
-      <ul className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-4">
-        {categories.map(({ icon: Icon, name }, index) => (
-          <li key={name}>
-            <Reveal delay={(index % 4) * 0.06}>
-              <motion.div
-                whileHover={{ y: -6 }}
-                className="glass group hover:border-accent-400/40 flex flex-col items-center gap-3 rounded-2xl py-8 transition-colors"
-              >
-                <Icon
-                  className="text-brand-300 group-hover:text-accent-300 size-7 transition-colors"
-                  aria-hidden="true"
-                />
-                <span className="text-sm font-semibold text-white">{name}</span>
-              </motion.div>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
+    <section id="categories" className="scroll-mt-18 border-y border-white/10 py-20">
+      <div className="page">
+        <SectionHeading title="What can be shared" text="Eight kinds of things owners can list." />
+
+        <div className="mt-10 grid items-start gap-10 lg:grid-cols-[26rem_1fr]">
+          <div className="hidden lg:block">
+            <ProductPhoto resource={asResource(active)} src={photo(active)} className="rounded-xl" />
+          </div>
+
+          <ul className="grid sm:grid-cols-2 sm:gap-x-8">
+            {categories.map((item) => (
+              <li key={item.key} className="border-b border-white/10">
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(item)}
+                  onFocus={() => setActive(item)}
+                  onClick={() => setActive(item)}
+                  aria-pressed={active === item}
+                  className="group flex h-full w-full cursor-pointer items-center gap-4 py-4 text-left lg:h-19.5"
+                >
+                  <ProductPhoto
+                    resource={asResource(item)}
+                    src={photo(item)}
+                    className="w-20 shrink-0 rounded-lg lg:hidden"
+                  />
+                  <span>
+                    <span className="font-display lg:group-aria-pressed:text-brand-300 block text-xl font-bold text-white transition-colors">
+                      {CATEGORIES[item.key].label}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-slate-400">{item.examples}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   )
 }
 
+/** The two roles side by side, split by a rule instead of two boxes. */
 function Roles() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-      <SectionHeading eyebrow="Two roles" title="Built for borrowers and lenders" />
-      <div className="mt-12 grid gap-5 md:grid-cols-2">
+    <section className="page py-20">
+      <SectionHeading title="Borrow or lend" text="Pick the account that matches what you want to do." />
+      <div className="mt-12 grid divide-y divide-white/10 md:grid-cols-2 md:divide-x md:divide-y-0">
         {roles.map(({ icon: Icon, title, points, cta }, index) => (
-          <Reveal key={title} delay={index * 0.1}>
-            <div className="glass flex h-full flex-col rounded-3xl p-8">
-              <Icon className="text-accent-400 size-8" aria-hidden="true" />
-              <h3 className="mt-5 text-2xl font-bold text-white">{title}</h3>
-              <ul className="mt-5 flex-1 space-y-3">
-                {points.map((point) => (
-                  <li key={point} className="flex gap-3 text-sm text-slate-300">
-                    <Check className="text-brand-400 size-5 shrink-0" aria-hidden="true" />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-              <Button to="/register" variant="secondary" className="mt-8 self-start">
-                {cta}
-              </Button>
-            </div>
+          <Reveal
+            key={title}
+            delay={index * 0.1}
+            className="flex flex-col py-8 first:pt-0 last:pb-0 md:px-12 md:py-0 md:first:pl-0 md:last:pr-0"
+          >
+            <h3 className="flex items-center gap-3 text-2xl font-bold text-white">
+              <Icon className="text-gold-300 size-6" aria-hidden="true" />
+              {title}
+            </h3>
+            <ul className="text-slate-300 mt-4 flex-1 list-disc space-y-2 pl-5 marker:text-brand-400">
+              {points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <Button to="/register" variant="secondary" className="mt-8 self-start">
+              {cta}
+            </Button>
           </Reveal>
         ))}
       </div>
@@ -168,7 +220,6 @@ export default function Landing() {
   return (
     <>
       <Hero />
-      <Stats />
       <HowItWorks />
       <Categories />
       <Roles />

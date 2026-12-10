@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { bookingApi, paymentApi, resourceApi } from '../../api'
 import DueNote from '../../components/bookings/DueNote.jsx'
 import CountUp from '../../components/motion/CountUp.jsx'
+import { CATEGORIES } from '../../components/resources/categories.js'
 import InventoryStats from '../../components/resources/InventoryStats.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Stat from '../../components/ui/Stat.jsx'
@@ -17,7 +18,7 @@ function SectionTitle({ title, to }) {
   return (
     <div className="mb-3 flex items-center justify-between">
       <h2 className="text-xl font-bold">{title}</h2>
-      <Link to={to} className="text-brand-700 text-sm font-semibold">
+      <Link to={to} className="text-brand-300 text-sm font-semibold">
         View all
       </Link>
     </div>
@@ -42,7 +43,7 @@ export default function OwnerDashboard() {
   return (
     <>
       <PageHeader title={`Hello, ${user.name}`} subtitle={user.department}>
-        <Button to="/owner/resources" variant="dark" size="sm">
+        <Button to="/owner/resources" size="sm">
           Manage resources
         </Button>
       </PageHeader>
@@ -68,11 +69,11 @@ export default function OwnerDashboard() {
           {pending.length === 0 ? (
             <EmptyState title="No pending requests" />
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-line card">
               {pending.slice(0, 4).map((b) => (
                 <li key={b.bookingId} className="p-4">
                   <p className="font-semibold">{b.resourceName}</p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-400">
                     {b.studentName} · from {formatDate(b.startDate)}
                   </p>
                 </li>
@@ -86,11 +87,11 @@ export default function OwnerDashboard() {
           {outstanding.length === 0 ? (
             <EmptyState title="Nothing is out" />
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-line card">
               {outstanding.slice(0, 4).map((b) => (
                 <li key={b.bookingId} className="p-4">
                   <p className="font-semibold">{b.resourceName}</p>
-                  <p className="text-sm text-slate-500">{b.studentName}</p>
+                  <p className="text-sm text-slate-400">{b.studentName}</p>
                   <DueNote days={daysUntil(b.endDate)} />
                 </li>
               ))}
@@ -99,16 +100,24 @@ export default function OwnerDashboard() {
         </section>
       </div>
 
+      {/* One row per resource: its name, then its four numbers */}
       <section className="mt-8">
         <SectionTitle title="Availability" to="/owner/resources" />
         {resources.length === 0 ? (
           <EmptyState title="No resources listed" />
         ) : (
-          <ul className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
+          <ul className="space-y-4">
             {resources.map((r) => (
-              <li key={r.resourceId}>
-                <p className="mb-1 text-sm font-bold">{r.name}</p>
-                <InventoryStats resource={r} bookings={bookings} />
+              <li key={r.resourceId} className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
+                <div className="min-w-0 lg:w-56 lg:shrink-0">
+                  <h3 className="text-lg font-bold wrap-break-word">{r.name}</h3>
+                  <p className="text-xs text-slate-400">
+                    {CATEGORIES[r.category]?.label ?? r.category} · {r.resourceId}
+                  </p>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <InventoryStats resource={r} bookings={bookings} />
+                </div>
               </li>
             ))}
           </ul>

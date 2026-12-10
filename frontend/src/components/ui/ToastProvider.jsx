@@ -27,7 +27,9 @@ export default function ToastProvider({ children }) {
               initial={{ opacity: 0, x: 40 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 40 }}
-              className="bg-ink-900 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm text-white shadow-xl"
+              className={`bg-raised flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm text-white shadow-xl ${
+                type === 'error' ? 'border-rose-400/40' : 'border-brand-400/40'
+              }`}
             >
               {type === 'error' ? (
                 <CircleAlert className="size-5 shrink-0 text-rose-400" aria-hidden="true" />

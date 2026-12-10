@@ -1,7 +1,7 @@
 import { Menu, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import PageTransition from '../components/motion/PageTransition.jsx'
 import Button from '../components/ui/Button.jsx'
 import Logo from '../components/ui/Logo.jsx'
@@ -17,6 +17,8 @@ export default function PublicLayout() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  // The Browse pages are wider, so the header and footer line up with them.
+  const { pathname } = useLocation()
   const account = user
     ? { to: homeFor(user), label: 'My dashboard' }
     : { to: '/register', label: 'Get started' }
@@ -28,20 +30,31 @@ export default function PublicLayout() {
           open ? 'bg-ink-950' : 'bg-ink-950/70'
         }`}
       >
-        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Logo light />
+        <nav className="page flex h-18 items-center justify-between">
+          <Logo />
 
-          <div className="hidden items-center gap-8 md:flex">
-            {links.map((link) => (
-              <Link key={link.to} to={link.to} className="text-sm font-medium hover:text-white">
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden items-center gap-8 lg:flex xl:gap-11">
+            {links.map((link) => {
+              // Only "Browse" is a page of its own; the other two scroll the landing page.
+              const current = link.to === pathname
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={current ? 'page' : undefined}
+                  className={`font-display hover:border-brand-400 border-b-2 py-1 text-lg font-semibold tracking-wide transition-colors hover:text-white ${
+                    current ? 'border-brand-400 text-white' : 'border-transparent text-slate-200'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
           </div>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 lg:flex">
             {!user && (
-              <Link to="/login" className="px-3 text-sm font-semibold text-white">
+              <Link to="/login" className="px-3 text-base font-semibold text-white">
                 Log in
               </Link>
             )}
@@ -52,7 +65,7 @@ export default function PublicLayout() {
 
           <button
             type="button"
-            className="cursor-pointer p-2 text-white md:hidden"
+            className="cursor-pointer p-2 text-white lg:hidden"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-label="Toggle menu"
@@ -67,7 +80,7 @@ export default function PublicLayout() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden md:hidden"
+              className="overflow-hidden lg:hidden"
             >
               <div className="flex flex-col gap-1 px-4 pb-4">
                 {[...links, ...(user ? [] : [{ to: '/login', label: 'Log in' }])].map((link) => (
@@ -75,7 +88,7 @@ export default function PublicLayout() {
                     key={link.to}
                     to={link.to}
                     onClick={close}
-                    className="rounded-lg px-3 py-2.5 font-medium hover:bg-white/5"
+                    className="font-display rounded-lg px-3 py-3 text-xl font-semibold text-white hover:bg-white/5"
                   >
                     {link.label}
                   </Link>
@@ -96,8 +109,8 @@ export default function PublicLayout() {
       </main>
 
       <footer className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Logo light />
+        <div className="page flex flex-col gap-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <Logo />
           <p className="text-slate-400">
             College resource sharing. Payments are collected offline in cash (₹).
           </p>

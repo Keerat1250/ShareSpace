@@ -25,17 +25,17 @@ function Recent({ title, to, items }) {
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{title}</h2>
-        <Link to={to} className="text-brand-700 text-sm font-semibold">
+        <Link to={to} className="text-brand-300 text-sm font-semibold">
           View all
         </Link>
       </div>
-      <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
-        {items.length === 0 && <li className="p-4 text-sm text-slate-500">Nothing to show.</li>}
+      <ul className="divide-y divide-line card">
+        {items.length === 0 && <li className="p-4 text-sm text-slate-400">Nothing to show.</li>}
         {items.map(({ id, main, sub, side }) => (
           <li key={id} className="flex items-center justify-between gap-3 p-4">
             <div className="min-w-0">
               <p className="truncate font-semibold">{main}</p>
-              <p className="truncate text-sm text-slate-500">{sub}</p>
+              <p className="truncate text-sm text-slate-400">{sub}</p>
             </div>
             <div className="shrink-0">{side}</div>
           </li>
@@ -80,7 +80,7 @@ export default function AdminDashboard() {
             id: u.userId,
             main: u.name,
             sub: `${u.role === 'OWNER' ? 'Owner' : 'Student'} · ${u.userId}`,
-            side: <span className="text-sm text-slate-500">{formatDate(u.registeredAt)}</span>,
+            side: <span className="text-sm text-slate-400">{formatDate(u.registeredAt)}</span>,
           }))}
         />
         <Recent
@@ -100,7 +100,7 @@ export default function AdminDashboard() {
             id: booking.bookingId,
             main: booking.resourceName,
             sub: `${booking.studentName} · due ${formatDate(booking.endDate)}`,
-            side: <span className="text-sm font-semibold text-rose-600">{daysOverdue} day(s)</span>,
+            side: <span className="text-sm font-semibold text-rose-400">{daysOverdue} day(s)</span>,
           }))}
         />
       </div>

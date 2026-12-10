@@ -17,7 +17,7 @@ export default function OverdueBookings() {
       ({ booking }) => (
         <>
           <p className="font-semibold">{booking.resourceName}</p>
-          <p className="text-xs whitespace-nowrap text-slate-500">{booking.bookingId}</p>
+          <p className="text-xs whitespace-nowrap text-slate-400">{booking.bookingId}</p>
         </>
       ),
     ],
@@ -26,7 +26,7 @@ export default function OverdueBookings() {
       ({ student }) => (
         <>
           <p className="font-semibold">{student.name}</p>
-          <p className="text-xs wrap-break-word text-slate-500">{student.email}</p>
+          <p className="text-xs wrap-break-word text-slate-400">{student.email}</p>
         </>
       ),
     ],
@@ -38,7 +38,7 @@ export default function OverdueBookings() {
       ({ booking, daysOverdue }) => (
         <>
           <p className="whitespace-nowrap">{formatDate(booking.endDate)}</p>
-          <p className="text-xs font-semibold text-rose-600">{daysOverdue} day(s) overdue</p>
+          <p className="text-xs font-semibold text-rose-400">{daysOverdue} day(s) overdue</p>
         </>
       ),
     ],

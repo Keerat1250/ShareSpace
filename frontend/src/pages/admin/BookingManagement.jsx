@@ -40,7 +40,7 @@ export default function BookingManagement() {
       (b) => (
         <>
           <p className="font-semibold">{b.resourceName}</p>
-          <p className="text-xs whitespace-nowrap text-slate-500">{b.bookingId}</p>
+          <p className="text-xs whitespace-nowrap text-slate-400">{b.bookingId}</p>
         </>
       ),
     ],
