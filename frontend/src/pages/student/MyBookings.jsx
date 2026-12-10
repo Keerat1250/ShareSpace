@@ -73,7 +73,7 @@ export default function MyBookings() {
         <Loading />
       ) : shown.length === 0 ? (
         <EmptyState title="No bookings here">
-          <Button to="/student/browse" variant="dark" size="sm">
+          <Button to="/student/browse" size="sm">
             Browse resources
           </Button>
         </EmptyState>
@@ -92,7 +92,7 @@ export default function MyBookings() {
               )}
               {booking.status === 'APPROVED' && (
                 <Button
-                  variant="dark"
+                 
                   size="sm"
                   onClick={() => setPending({ type: 'return', booking })}
                 >
@@ -106,11 +106,11 @@ export default function MyBookings() {
 
       {action && (
         <Modal title={action.title} onClose={() => setPending(null)}>
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-slate-300">
             {pending.booking.resourceName} ({pending.booking.bookingId})
           </p>
           {unpaidReturn && (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="mt-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
               This booking is still unpaid. Pay the owner and ask them to record it before you return
               the item. A payment cannot be recorded afterwards.
             </p>

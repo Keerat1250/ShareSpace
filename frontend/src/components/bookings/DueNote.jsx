@@ -6,7 +6,7 @@ export default function DueNote({ days }) {
       : days === 0
         ? 'Due back today'
         : `Due back in ${days} day(s)`
-  const tone = days < 0 ? 'text-rose-600' : days <= 1 ? 'text-amber-700' : 'text-slate-500'
+  const tone = days < 0 ? 'text-rose-400' : days <= 1 ? 'text-amber-200' : 'text-slate-400'
 
   return <p className={`mt-3 text-sm font-semibold ${tone}`}>{text}</p>
 }

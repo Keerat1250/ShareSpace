@@ -51,11 +51,11 @@ function UserProfile({ user, bookings, overdue, onClose }) {
 
       <h3 className="mt-6 mb-2 text-lg font-bold">Overdue records</h3>
       {late.length === 0 ? (
-        <p className="text-sm text-slate-500">Nothing is overdue.</p>
+        <p className="text-sm text-slate-400">Nothing is overdue.</p>
       ) : (
         <ul className="space-y-1 text-sm">
           {late.map(({ booking, daysOverdue }) => (
-            <li key={booking.bookingId} className="font-medium text-rose-600">
+            <li key={booking.bookingId} className="font-medium text-rose-400">
               {booking.bookingId} · {booking.resourceName} · {daysOverdue} day(s) overdue
             </li>
           ))}
@@ -66,7 +66,7 @@ function UserProfile({ user, bookings, overdue, onClose }) {
         {owner ? 'Bookings of their resources' : 'Booking history'}
       </h3>
       {history.length === 0 ? (
-        <p className="text-sm text-slate-500">No bookings yet.</p>
+        <p className="text-sm text-slate-400">No bookings yet.</p>
       ) : (
         <div className="space-y-3">
           {history.map((booking) => (

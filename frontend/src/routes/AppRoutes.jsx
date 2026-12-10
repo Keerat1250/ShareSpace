@@ -23,11 +23,11 @@ import StudentDashboard from '../pages/student/StudentDashboard.jsx'
 import { adminNav, ownerNav, studentNav } from './navigation.js'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
-/** Light panel for data pages shown inside the dark public layout. */
-function PublicPanel({ children }) {
+/** Spacing for the Browse pages inside the public layout. */
+function BrowsePanel({ children }) {
   return (
-    <div className="bg-paper text-ink-900 min-h-screen pt-24 pb-16">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">{children}</div>
+    <div className="page-light min-h-screen pt-28 pb-20">
+      <div className="page">{children}</div>
     </div>
   )
 }
@@ -40,17 +40,17 @@ export default function AppRoutes() {
         <Route
           path="resources"
           element={
-            <PublicPanel>
+            <BrowsePanel>
               <Catalogue basePath="/resources" />
-            </PublicPanel>
+            </BrowsePanel>
           }
         />
         <Route
           path="resources/:id"
           element={
-            <PublicPanel>
+            <BrowsePanel>
               <ResourceDetails backPath="/resources" />
-            </PublicPanel>
+            </BrowsePanel>
           }
         />
         <Route path="login" element={<Login />} />

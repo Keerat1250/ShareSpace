@@ -19,9 +19,9 @@ export default function Transactions({ subtitle }) {
       ) : rows.length === 0 ? (
         <EmptyState title="No cash payments yet" />
       ) : (
-        <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto card">
           <table className="w-full min-w-150 text-left text-sm whitespace-nowrap">
-            <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+            <thead className="border-b border-line text-xs text-slate-400 uppercase">
               <tr>
                 {COLUMNS.map((column) => (
                   <th key={column} scope="col" className="px-5 py-3 last:text-right">
@@ -30,9 +30,9 @@ export default function Transactions({ subtitle }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {rows.map((t) => (
-                <tr key={t.transactionId} className="hover:bg-slate-50">
+                <tr key={t.transactionId} className="hover:bg-white/[0.03]">
                   <td className="px-5 py-4 font-semibold">{t.transactionId}</td>
                   <td className="px-5 py-4">{t.bookingId}</td>
                   <td className="px-5 py-4">{formatDate(t.createdAt)}</td>

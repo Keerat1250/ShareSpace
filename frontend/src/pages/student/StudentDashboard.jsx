@@ -29,7 +29,7 @@ export default function StudentDashboard() {
   return (
     <>
       <PageHeader title={`Hello, ${user.name}`} subtitle={`${user.rollNumber} · ${user.department}`}>
-        <Button to="/student/browse" variant="dark" size="sm">
+        <Button to="/student/browse" size="sm">
           Browse resources
         </Button>
       </PageHeader>
@@ -43,7 +43,7 @@ export default function StudentDashboard() {
           <CountUp value={pending.length} />
         </Stat>
         <Stat icon={CalendarClock} label="overdue returns" delay={0.1}>
-          <span className={overdue.length ? 'text-rose-600' : undefined}>
+          <span className={overdue.length ? 'text-rose-400' : undefined}>
             <CountUp value={overdue.length} />
           </span>
         </Stat>
@@ -60,9 +60,9 @@ export default function StudentDashboard() {
           ) : (
             <ul className="space-y-3">
               {toReturn.map((b) => (
-                <li key={b.bookingId} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <li key={b.bookingId} className="card p-4">
                   <p className="font-semibold">{b.resourceName}</p>
-                  <p className="text-sm text-slate-500">Return by {formatDate(b.endDate)}</p>
+                  <p className="text-sm text-slate-400">Return by {formatDate(b.endDate)}</p>
                   <DueNote days={daysUntil(b.endDate)} />
                 </li>
               ))}
@@ -73,19 +73,19 @@ export default function StudentDashboard() {
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xl font-bold">Recent bookings</h2>
-            <Link to="/student/bookings" className="text-brand-700 text-sm font-semibold">
+            <Link to="/student/bookings" className="text-brand-300 text-sm font-semibold">
               View all
             </Link>
           </div>
           {bookings.length === 0 ? (
             <EmptyState title="No bookings yet" text="Request a resource to get started." />
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-line card">
               {bookings.slice(0, 5).map((b) => (
                 <li key={b.bookingId} className="flex items-center justify-between gap-3 p-4">
                   <div>
                     <p className="font-semibold">{b.resourceName}</p>
-                    <p className="text-xs text-slate-500">{formatDate(b.startDate)}</p>
+                    <p className="text-xs text-slate-400">{formatDate(b.startDate)}</p>
                   </div>
                   <StatusBadge status={b.status} />
                 </li>

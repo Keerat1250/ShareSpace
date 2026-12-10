@@ -42,14 +42,14 @@ export default function Login() {
       footer={
         <>
           New here?{' '}
-          <Link to="/register" className="text-brand-700 font-semibold">
+          <Link to="/register" className="text-brand-300 font-semibold">
             Create an account
           </Link>
         </>
       }
     >
       {state?.registered && (
-        <p className="mb-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        <p className="mb-4 rounded-xl bg-teal-400/10 px-4 py-3 text-sm text-teal-200">
           Account created. Log in to continue.
         </p>
       )}
@@ -85,17 +85,17 @@ export default function Login() {
             type="button"
             onClick={() => setShowPassword((shown) => !shown)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="hover:text-ink-900 absolute right-1.5 bottom-1.25 cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100"
+            className="hover:text-white absolute right-1.5 bottom-1.25 cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10"
           >
             <EyeIcon className="size-4" aria-hidden="true" />
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-sm font-medium text-rose-600">
+          <p role="alert" className="text-sm font-medium text-rose-400">
             {error}
           </p>
         )}
-        <Button type="submit" variant="dark" className="w-full" disabled={sending}>
+        <Button type="submit" className="w-full" disabled={sending}>
           {sending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>

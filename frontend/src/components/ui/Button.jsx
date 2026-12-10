@@ -4,10 +4,9 @@ import { Link } from 'react-router-dom'
 const MotionLink = motion.create(Link)
 
 const variants = {
-  primary: 'bg-brand-400 text-ink-950 hover:bg-brand-300 shadow-lg shadow-brand-500/25',
+  primary: 'bg-brand-400 text-ink-950 hover:bg-brand-300',
   secondary: 'glass text-white hover:bg-white/10',
-  dark: 'bg-ink-900 text-white hover:bg-ink-700',
-  outline: 'border border-slate-300 bg-white text-ink-900 hover:border-brand-500',
+  outline: 'border border-white/15 text-slate-100 hover:border-brand-400 hover:bg-white/5',
 }
 
 const sizes = {

@@ -49,7 +49,7 @@ export default function Requests() {
               >
                 Reject
               </Button>
-              <Button variant="dark" size="sm" onClick={() => setChoice({ type: 'approve', booking })}>
+              <Button size="sm" onClick={() => setChoice({ type: 'approve', booking })}>
                 Approve
               </Button>
             </BookingCard>

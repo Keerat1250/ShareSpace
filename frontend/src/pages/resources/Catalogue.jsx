@@ -4,15 +4,26 @@ import { resourceApi } from '../../api'
 import { CATEGORIES } from '../../components/resources/categories.js'
 import ResourceCard from '../../components/resources/ResourceCard.jsx'
 import Field from '../../components/ui/Field.jsx'
-import { EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/states.jsx'
+import { EmptyState, ErrorState, Skeleton } from '../../components/ui/states.jsx'
 import useAsync from '../../hooks/useAsync.js'
 
 const initialFilters = { search: '', category: '', sort: '', availableOnly: false }
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-8'
 
 /** Used by both the public page and the student dashboard. */
 export default function Catalogue({ basePath }) {
   const [filters, setFilters] = useState(initialFilters)
-  const loader = useCallback(() => resourceApi.list(filters), [filters])
+  // Categories that have at least one resource; only these are offered in the filter.
+  const [listed, setListed] = useState([])
+
+  const loader = useCallback(async () => {
+    const list = await resourceApi.list(filters)
+    // An unfiltered answer is the whole catalogue, so it tells us which categories exist.
+    if (!filters.search && !filters.category && !filters.availableOnly) {
+      setListed([...new Set(list.map((resource) => resource.category))])
+    }
+    return list
+  }, [filters])
   const { data: resources, error, loading, reload } = useAsync(loader)
 
   const set = (key) => (event) => {
@@ -22,9 +33,16 @@ export default function Catalogue({ basePath }) {
 
   return (
     <>
-      <PageHeader title="Browse resources" subtitle="Search what is available on campus." />
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <h1 className="text-4xl font-extrabold text-white sm:text-5xl">Browse resources</h1>
+        <p className="pb-1 text-slate-400" role="status">
+          {resources
+            ? `${resources.length} ${resources.length === 1 ? 'item' : 'items'} on campus`
+            : 'Looking up what is on campus…'}
+        </p>
+      </header>
 
-      <div className="grid items-end gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+      <div className="mt-8 grid items-end gap-x-5 gap-y-4 border-y border-white/10 py-6 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
         <div className="relative">
           <Field
             label="Search"
@@ -40,11 +58,14 @@ export default function Catalogue({ basePath }) {
         </div>
         <Field label="Category" as="select" value={filters.category} onChange={set('category')}>
           <option value="">All categories</option>
-          {Object.entries(CATEGORIES).map(([value, { label }]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          {/* Object.keys keeps the usual category order */}
+          {Object.keys(CATEGORIES)
+            .filter((key) => listed.includes(key))
+            .map((key) => (
+              <option key={key} value={key}>
+                {CATEGORIES[key].label}
+              </option>
+            ))}
         </Field>
         <Field label="Sort by" as="select" value={filters.sort} onChange={set('sort')}>
           <option value="">Default</option>
@@ -52,30 +73,30 @@ export default function Catalogue({ basePath }) {
           <option value="price">Price: low to high</option>
           <option value="availability">Availability</option>
         </Field>
-        <label className="flex h-11 items-center gap-2 text-sm font-medium">
+        <label className="flex h-[2.625rem] cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-slate-300">
           <input
             type="checkbox"
             checked={filters.availableOnly}
             onChange={set('availableOnly')}
-            className="accent-brand-600 size-4"
+            className="accent-brand-500 size-4"
           />
           Available only
         </label>
       </div>
 
-      <div className="mt-6" aria-busy={loading}>
+      <div className="mt-10" aria-busy={loading}>
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : !resources ? (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-72" />
+          <div className={GRID}>
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-96" />
             ))}
           </div>
         ) : resources.length === 0 ? (
           <EmptyState title="No resources found" text="Try a different search or category." />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className={GRID}>
             {resources.map((resource, index) => (
               <ResourceCard
                 key={resource.resourceId}

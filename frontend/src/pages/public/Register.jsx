@@ -60,13 +60,13 @@ export default function Register() {
       footer={
         <>
           Already registered?{' '}
-          <Link to="/login" className="text-brand-700 font-semibold">
+          <Link to="/login" className="text-brand-300 font-semibold">
             Log in
           </Link>
         </>
       }
     >
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-slate-100 p-1">
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-raised p-1">
         {[
           ['student', 'Student borrower'],
           ['owner', 'Owner / Faculty'],
@@ -77,7 +77,7 @@ export default function Register() {
             aria-pressed={role === value}
             onClick={() => setRole(value)}
             className={`cursor-pointer rounded-full py-2 text-sm font-semibold transition ${
-              role === value ? 'bg-ink-900 text-white shadow' : 'text-slate-600'
+              role === value ? 'bg-brand-400 text-ink-950' : 'text-slate-300 hover:text-white'
             }`}
           >
             {label}
@@ -101,11 +101,11 @@ export default function Register() {
           <Field label="Roll number" className="sm:col-span-2" {...field('rollNumber')} />
         )}
         {failure && (
-          <p role="alert" className="text-sm font-medium text-rose-600 sm:col-span-2">
+          <p role="alert" className="text-sm font-medium text-rose-400 sm:col-span-2">
             {failure}
           </p>
         )}
-        <Button type="submit" variant="dark" className="sm:col-span-2" disabled={sending}>
+        <Button type="submit" className="sm:col-span-2" disabled={sending}>
           {sending ? 'Creating…' : 'Create account'}
         </Button>
       </form>

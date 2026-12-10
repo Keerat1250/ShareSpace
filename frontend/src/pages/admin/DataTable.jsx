@@ -5,9 +5,9 @@
 export default function DataTable({ columns, rows, rowKey }) {
   return (
     <div className="@container">
-      <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white @4xl:block">
+      <div className="hidden overflow-x-auto card @4xl:block">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+          <thead className="border-b border-line text-xs text-slate-400 uppercase">
             <tr>
               {columns.map(([heading]) => (
                 <th key={heading} scope="col" className="px-4 py-3 font-semibold">
@@ -16,7 +16,7 @@ export default function DataTable({ columns, rows, rowKey }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {rows.map((row) => (
               <tr key={rowKey(row)}>
                 {columns.map(([heading, content]) => (
@@ -32,11 +32,11 @@ export default function DataTable({ columns, rows, rowKey }) {
 
       <ul className="space-y-3 @4xl:hidden">
         {rows.map((row) => (
-          <li key={rowKey(row)} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+          <li key={rowKey(row)} className="card p-4 text-sm">
             <dl className="space-y-2">
               {columns.map(([heading, content]) => (
                 <div key={heading} className={heading ? 'flex justify-between gap-4' : 'pt-2'}>
-                  <dt className={heading ? 'text-slate-500' : 'sr-only'}>{heading || 'Actions'}</dt>
+                  <dt className={heading ? 'text-slate-400' : 'sr-only'}>{heading || 'Actions'}</dt>
                   <dd className={heading ? 'min-w-0 text-right wrap-break-word' : ''}>
                     {content(row)}
                   </dd>
