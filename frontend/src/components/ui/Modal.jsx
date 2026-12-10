@@ -23,7 +23,7 @@ export default function Modal({ title, onClose, children }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="text-ink-900 rounded-3xl bg-white p-6 shadow-2xl"
+        className="card p-6 text-slate-300 shadow-2xl"
       >
         <h2 className="text-xl font-bold">{title}</h2>
         {children}

@@ -105,18 +105,18 @@ export default function BookingForm({ resource, onBooked }) {
         error={errors.purpose}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-3">
-        <p className="text-sm text-slate-600">
-          Amount: <strong className="font-display text-lg">{formatMoney(amount)}</strong> (cash,
+        <p className="text-sm text-slate-300">
+          Amount: <strong className="font-display text-gold-300 text-xl">{formatMoney(amount)}</strong> (cash,
           offline)
         </p>
-        <Button type="submit" variant="dark">
+        <Button type="submit">
           Review request
         </Button>
       </div>
 
       {confirming && (
         <Modal title="Confirm booking request" onClose={() => setConfirming(false)}>
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-slate-300">
             {quantity} × {resource.name} from {formatDate(form.startDate)} to{' '}
             {formatDate(addDays(form.startDate, durationDays))}. You will pay{' '}
             <strong>{formatMoney(amount)}</strong> in cash. Payment starts as unpaid.

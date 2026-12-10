@@ -38,7 +38,7 @@ function FormModal({ title, initial, submitLabel, success, save, onSaved, onClos
       <form onSubmit={submit} noValidate className="mt-4 grid gap-4">
         {children(field)}
         {failure && (
-          <p role="alert" className="text-sm font-medium text-rose-600">
+          <p role="alert" className="text-sm font-medium text-rose-400">
             {failure}
           </p>
         )}
@@ -132,7 +132,7 @@ export function EditDetailsForm({ resource, ...props }) {
     >
       {(field) => (
         <>
-          <p className="text-xs text-slate-500">Name and category cannot be changed.</p>
+          <p className="text-xs text-slate-400">Name and category cannot be changed.</p>
           <Field label="Description" as="textarea" rows="3" {...field('description')} />
           <Field label="Location" {...field('location')} />
           <Field label="Daily fee (₹)" type="number" min="0" step="0.01" {...field('pricePerDay')} />

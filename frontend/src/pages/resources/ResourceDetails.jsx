@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { resourceApi } from '../../api'
 import { CATEGORIES } from '../../components/resources/categories.js'
+import ProductPhoto from '../../components/resources/ProductPhoto.jsx'
+import { photoFor } from '../../components/resources/products.js'
 import Button from '../../components/ui/Button.jsx'
 import { ErrorState, Loading } from '../../components/ui/states.jsx'
 import { useAuth } from '../../context/AuthContext.js'
@@ -11,19 +13,19 @@ import { formatMoney, formatPrice } from '../../utils/format.js'
 import BookingForm from './BookingForm.jsx'
 
 function Notice({ children }) {
-  return <p className="rounded-2xl bg-slate-100 p-5 text-sm text-slate-600">{children}</p>
+  return <p className="rounded-xl bg-white/5 p-5 text-sm text-slate-300">{children}</p>
 }
 
 function RequestSent({ booking }) {
   return (
-    <div className="bg-brand-400/10 border-brand-400/40 rounded-2xl border p-5">
-      <h3 className="text-lg font-bold">Request sent</h3>
-      <p className="mt-1 text-sm text-slate-600">
+    <div className="bg-brand-400/10 border-brand-400/40 rounded-xl border p-5">
+      <h3 className="text-lg font-bold text-white">Request sent</h3>
+      <p className="mt-1 text-sm text-slate-300">
         {booking.bookingId} is waiting for {booking.ownerName} to approve it. Amount:{' '}
         <strong>{formatMoney(booking.bookingAmount)}</strong>, payable in cash.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Button to="/student/bookings" variant="dark" size="sm">
+        <Button to="/student/bookings" size="sm">
           Track my bookings
         </Button>
         <Link to="/student/browse" className="text-sm font-semibold underline">
@@ -49,9 +51,9 @@ function RequestPanel({ resource, onBooked }) {
 
   if (!user) {
     return (
-      <div className="rounded-2xl bg-slate-100 p-5">
-        <p className="text-sm text-slate-600">Log in as a student to request this resource.</p>
-        <Button to="/login" state={{ from: location.pathname }} variant="dark" size="sm" className="mt-3">
+      <div className="rounded-xl bg-white/5 p-5">
+        <p className="text-sm text-slate-300">Log in as a student to request this resource.</p>
+        <Button to="/login" state={{ from: location.pathname }} size="sm" className="mt-3">
           Log in
         </Button>
       </div>
@@ -84,7 +86,7 @@ export default function ResourceDetails({ backPath }) {
   const { data: resource, error, reload } = useAsync(loader)
 
   const back = (
-    <Link to={backPath} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold">
+    <Link to={backPath} className="text-brand-300 mb-5 inline-flex items-center gap-2 text-sm font-semibold">
       <ArrowLeft className="size-4" aria-hidden="true" />
       All resources
     </Link>
@@ -99,53 +101,48 @@ export default function ResourceDetails({ backPath }) {
     )
   }
 
-  const { label, icon: Icon, tone } = CATEGORIES[resource.category] ?? CATEGORIES.OTHER
+  const { label } = CATEGORIES[resource.category] ?? CATEGORIES.OTHER
+  const facts = [
+    ['Daily fee', formatPrice(resource.pricePerDay)],
+    ['Available', `${resource.availableQuantity} of ${resource.totalQuantity}`],
+    ['Location', resource.location, MapPin],
+    ['Owner', resource.ownerName, UserRound],
+  ]
 
   return (
     <>
       {back}
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div className="self-start overflow-hidden rounded-3xl border border-slate-200 bg-white">
-          <div className={`grid h-48 place-items-center bg-linear-to-br ${tone}`}>
-            <Icon className="size-20 text-white" aria-hidden="true" />
-          </div>
-          <dl className="grid grid-cols-2 gap-4 p-6 text-sm">
-            <div>
-              <dt className="text-slate-500">Daily fee</dt>
-              <dd className="font-bold">{formatPrice(resource.pricePerDay)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Available</dt>
-              <dd className="font-bold">
-                {resource.availableQuantity} of {resource.totalQuantity}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Location</dt>
-              <dd className="flex items-center gap-1 font-bold">
-                <MapPin className="size-3.5" aria-hidden="true" />
-                {resource.location}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Owner</dt>
-              <dd className="flex items-center gap-1 font-bold">
-                <UserRound className="size-3.5" aria-hidden="true" />
-                {resource.ownerName}
-              </dd>
-            </div>
-          </dl>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,32rem)_1fr]">
+        <div className="self-start">
+          <ProductPhoto resource={resource} className="rounded-2xl" />
+          {photoFor(resource) && (
+            <p className="mt-2 text-xs text-slate-400">
+              Representative photo. The item you receive may be a different model.
+            </p>
+          )}
         </div>
 
         <div>
-          <p className="text-brand-700 text-xs font-semibold tracking-wider uppercase">
+          <p className="text-brand-300 text-xs font-semibold tracking-wider uppercase">
             {label} · {resource.resourceId}
           </p>
-          <h1 className="mt-1 text-3xl font-bold">{resource.name}</h1>
-          <p className="mt-3 text-slate-600">{resource.description}</p>
+          <h1 className="mt-1 text-3xl font-extrabold text-white sm:text-4xl">{resource.name}</h1>
+          <p className="mt-3 text-lg text-slate-300">{resource.description}</p>
 
-          <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6">
-            <h2 className="mb-4 text-xl font-bold">Request this resource</h2>
+          <dl className="mt-6 grid grid-cols-2 border-t border-white/10 text-sm">
+            {facts.map(([term, value, Icon]) => (
+              <div key={term} className="border-b border-white/10 py-3">
+                <dt className="text-slate-400">{term}</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5 text-base font-bold text-white">
+                  {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-8">
+            <h2 className="mb-4 text-2xl font-bold text-white">Request this resource</h2>
             <RequestPanel resource={resource} onBooked={reload} />
           </div>
         </div>

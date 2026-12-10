@@ -31,11 +31,11 @@ function ResourceInfo({ resource, bookings, onClose }) {
           ['Location', resource.location],
         ]}
       />
-      <p className="mt-3 text-sm text-slate-600">{resource.description}</p>
+      <p className="mt-3 text-sm text-slate-300">{resource.description}</p>
 
       <h3 className="mt-6 mb-3 text-lg font-bold">Booking history</h3>
       {history.length === 0 ? (
-        <p className="text-sm text-slate-500">This resource has never been booked.</p>
+        <p className="text-sm text-slate-400">This resource has never been booked.</p>
       ) : (
         <div className="space-y-3">
           {history.map((booking) => (
@@ -75,7 +75,7 @@ export default function ResourceMonitoring() {
       (r) => (
         <>
           <p className="font-semibold">{r.name}</p>
-          <p className="text-xs whitespace-nowrap text-slate-500">{r.resourceId}</p>
+          <p className="text-xs whitespace-nowrap text-slate-400">{r.resourceId}</p>
         </>
       ),
     ],
@@ -84,7 +84,7 @@ export default function ResourceMonitoring() {
     ['Total', (r) => r.totalQuantity],
     ['Available', (r) => r.availableQuantity],
     ['Price', (r) => formatPrice(r.pricePerDay)],
-    ['Description', (r) => <p className="line-clamp-2 text-slate-600">{r.description}</p>],
+    ['Description', (r) => <p className="line-clamp-2 text-slate-300">{r.description}</p>],
     [
       '',
       (r) => (
