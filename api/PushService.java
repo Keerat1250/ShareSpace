@@ -21,18 +21,20 @@ import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Web Push: the server's VAPID keys and the sending of notifications.
+ * Web Push: the server's VAPID keys, the sending of notifications and the hourly
+ * check for overdue bookings.
  * Sending happens on its own thread, so a slow push service never holds up
  * requests. That thread takes BACKEND_LOCK only while it uses the database.
  */
@@ -46,7 +48,7 @@ public final class PushService {
             "push.services.mozilla.com", "notify.windows.com", "push.apple.com");
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
-    private static final ExecutorService SENDER = Executors.newSingleThreadExecutor(task -> {
+    private static final ScheduledExecutorService SENDER = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "push-sender");
         thread.setDaemon(true);
         return thread;
@@ -122,13 +124,41 @@ public final class PushService {
     /**
      * Saves a notification and pushes it to the user's browsers. Does nothing if
      * the user already has it. Call this while holding BACKEND_LOCK, as every
-     * request handler does.
+     * request handler does, and only after the booking change is committed.
+     * A problem here is only logged, so it cannot make that change look failed.
      */
-    public static void notifyUser(String userId, String bookingId, Notification.Type type, String message)
-            throws SQLException {
-        if (Notification.create(userId, bookingId, type, message) && keys != null) {
-            Map<String, String> payload = Map.of("type", type.name(), "bookingId", bookingId, "message", message);
-            SENDER.execute(() -> pushToUser(userId, payload));
+    public static void notifyUser(String userId, String bookingId, Notification.Type type, String message) {
+        try {
+            if (Notification.create(userId, bookingId, type, message) && keys != null) {
+                Map<String, String> payload = Map.of("type", type.name(), "bookingId", bookingId, "message", message);
+                SENDER.execute(() -> pushToUser(userId, payload));
+            }
+        } catch (SQLException e) {
+            LOG.error("Could not save the {} notification for booking {}", type, bookingId, e);
+        }
+    }
+
+    /** Looks for overdue bookings now and then every hour, while the server runs. */
+    public static void startOverdueChecks() {
+        SENDER.scheduleWithFixedDelay(PushService::notifyOverdue, 0, 1, TimeUnit.HOURS);
+    }
+
+    /** Safe to repeat: each person is told only once about each overdue booking. */
+    private static void notifyOverdue() {
+        synchronized (ApiServer.BACKEND_LOCK) {
+            try {
+                for (Booking booking : Admin.findOverdueBookings(LocalDate.now())) {
+                    notifyUser(booking.getStudentId(), booking.getBookingId(), Notification.Type.OVERDUE,
+                            booking.getResourceName() + " was due back on " + booking.getEndDate()
+                                    + ". Please return it.");
+                    notifyUser(booking.getOwnerId(), booking.getBookingId(), Notification.Type.OVERDUE,
+                            booking.getStudentName() + " has not returned " + booking.getResourceName()
+                                    + ", due on " + booking.getEndDate() + ".");
+                }
+            } catch (SQLException | RuntimeException e) {
+                // Caught so that one failure does not cancel the later checks.
+                LOG.error("Could not check for overdue bookings", e);
+            }
         }
     }
 
