@@ -21,14 +21,19 @@ self.addEventListener('push', (event) => {
   }
   const { type, bookingId, message } = data
 
-  event.waitUntil(
-    self.registration.showNotification(TITLES[type] ?? 'ShareSpace', {
-      body: message,
-      tag: bookingId && `${bookingId}-${type}`, // one event never appears twice
-      data: { path: bookingId ? `/bookings/${encodeURIComponent(bookingId)}` : '/' },
-    }),
-  )
+  const popup = self.registration.showNotification(TITLES[type] ?? 'ShareSpace', {
+    body: message,
+    tag: bookingId && `${bookingId}-${type}`, // one event never appears twice
+    data: { path: bookingId ? `/bookings/${encodeURIComponent(bookingId)}` : '/' },
+  })
+  event.waitUntil(Promise.all([popup, tellOpenTabs()]))
 })
+
+/** Lets open ShareSpace tabs update their notification bell. */
+async function tellOpenTabs() {
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  tabs.forEach((tab) => tab.postMessage({ type: 'new-notification' }))
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
