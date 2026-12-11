@@ -32,6 +32,7 @@ public class ApiServer {
             LOG.warn("MySQL connection failed: {}", DBConnection.getLastError());
         }
         PushService.loadKeys();
+        PushService.startOverdueChecks();
         Javalin.create(ApiServer::configure).start();
     }
 
