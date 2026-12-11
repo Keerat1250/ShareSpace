@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import PageTransition from '../components/motion/PageTransition.jsx'
+import NotificationBell from '../components/notifications/NotificationBell.jsx'
 import Logo, { LogoPlaque } from '../components/ui/Logo.jsx'
 import { useAuth } from '../context/AuthContext.js'
 
@@ -63,6 +64,7 @@ function Sidebar({ role, items, onNavigate }) {
 
 export default function DashboardLayout({ role, items }) {
   const [open, setOpen] = useState(false)
+  const notifications = role !== 'Admin' // the admin does not receive any
 
   return (
     <div className="page-light min-h-screen lg:pl-64">
@@ -70,16 +72,26 @@ export default function DashboardLayout({ role, items }) {
         <Sidebar role={role} items={items} />
       </aside>
 
-      <header className="border-line bg-ink-900/90 sticky top-0 z-30 flex h-18 items-center justify-between border-b px-4 text-white backdrop-blur lg:hidden">
-        <Logo />
-        <button
-          type="button"
-          className="cursor-pointer p-2"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-        >
-          <Menu />
-        </button>
+      {/* Phones: logo, bell and menu. Large screens: only a slim row for the bell. */}
+      <header
+        className={`border-line bg-ink-900/90 sticky top-0 z-30 flex h-18 items-center justify-between border-b px-4 text-white backdrop-blur ${
+          notifications ? 'lg:h-14 lg:justify-end lg:px-8' : 'lg:hidden'
+        }`}
+      >
+        <div className="lg:hidden">
+          <Logo />
+        </div>
+        <div className="flex items-center gap-1">
+          {notifications && <NotificationBell />}
+          <button
+            type="button"
+            className="cursor-pointer p-2 lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu />
+          </button>
+        </div>
       </header>
 
       {open && (

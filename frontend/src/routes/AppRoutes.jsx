@@ -16,6 +16,7 @@ import MyResources from '../pages/owner/MyResources.jsx'
 import OwnerBookings from '../pages/owner/OwnerBookings.jsx'
 import OwnerDashboard from '../pages/owner/OwnerDashboard.jsx'
 import Requests from '../pages/owner/Requests.jsx'
+import OpenBooking from '../pages/shared/OpenBooking.jsx'
 import Profile from '../pages/shared/Profile.jsx'
 import Transactions from '../pages/shared/Transactions.jsx'
 import MyBookings from '../pages/student/MyBookings.jsx'
@@ -56,6 +57,10 @@ export default function AppRoutes() {
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role={['STUDENT', 'OWNER']} />}>
+        <Route path="bookings/:id" element={<OpenBooking />} />
       </Route>
 
       <Route element={<ProtectedRoute role="ADMIN" />}>

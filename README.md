@@ -55,7 +55,9 @@ calls the same backend methods the console menus use.
 
 1. From the project folder, open the MySQL command line (`mysql -u root -p`) and run
    `SOURCE sql/schema.sql;`
-2. Copy `database.properties.example` to `database.properties` and fill it in:
+2. Then run `SOURCE sql/notifications.sql;`. It only adds the two notification tables, so it
+   is also the one step needed for a database you are already using.
+3. Copy `database.properties.example` to `database.properties` and fill it in:
 
    ```properties
    db.url=jdbc:mysql://localhost:3306/share_space
