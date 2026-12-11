@@ -36,6 +36,14 @@ public final class Views {
                                   String createdAt) {
     }
 
+    public record NotificationView(int id, String bookingId, String type, String message,
+                                   boolean read, String createdAt) {
+    }
+
+    /** unread counts all unread notifications, not only the ones in items. */
+    public record NotificationList(int unread, List<NotificationView> items) {
+    }
+
     /** student holds the contact details of the borrower. */
     public record OverdueView(BookingView booking, long daysOverdue, Profile student) {
     }
@@ -91,6 +99,13 @@ public final class Views {
     public static Profile adminProfile(Admin admin) {
         return new Profile(admin.getUserId(), admin.getName(), admin.getEmail(), null, "ADMIN",
                 "ACTIVE", null, null, null, null, null, null);
+    }
+
+    public static NotificationList notifications(int unread, List<Notification> list) {
+        return new NotificationList(unread, list.stream()
+                .map(n -> new NotificationView(n.id(), n.bookingId(), n.type().name(), n.message(),
+                        n.read(), n.createdAt().toString()))
+                .toList());
     }
 
     public static ResourceView resource(Resource r) {
