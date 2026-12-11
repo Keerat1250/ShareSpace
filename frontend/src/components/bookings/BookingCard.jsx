@@ -1,4 +1,6 @@
 import { Check } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { daysUntil, formatDate, formatMoney } from '../../utils/format.js'
 import StatusBadge from '../ui/StatusBadge.jsx'
 import DueNote from './DueNote.jsx'
@@ -33,8 +35,16 @@ function Tracker({ status }) {
 }
 
 export default function BookingCard({ booking, viewer = 'STUDENT', children }) {
+  // The booking a notification was opened for (?booking=...) is outlined and scrolled to.
+  const [params] = useSearchParams()
+  const opened = params.get('booking') === booking.bookingId
+  const card = useRef(null)
+  useEffect(() => {
+    if (opened) card.current.scrollIntoView({ block: 'center' })
+  }, [opened])
+
   return (
-    <article className="card p-5">
+    <article ref={card} className={`card p-5 ${opened ? 'outline-brand-400 outline-2' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-slate-400">{booking.bookingId}</p>
