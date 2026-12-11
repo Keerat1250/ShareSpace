@@ -63,6 +63,12 @@ export const bookingApi = {
   confirmReturn: (id) => bookingAction(id, 'confirm-return'),
 }
 
+export const notificationApi = {
+  list: () => http.get('/notifications'),
+  markRead: (id) => http.post(`/notifications/${path(id)}/read`, {}),
+  markAllRead: () => http.post('/notifications/read-all', {}),
+}
+
 export const pushApi = {
   publicKey: () => http.get('/push/public-key'),
   subscribe: (subscription) => http.post('/push/subscribe', subscription),
