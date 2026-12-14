@@ -1,7 +1,6 @@
 import io.javalin.http.Context;
 import java.sql.SQLException;
 
-/** Registration, login, logout and the signed-in user's own profile. */
 public final class AuthRoutes {
     private AuthRoutes() {
     }

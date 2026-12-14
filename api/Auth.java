@@ -2,14 +2,9 @@ import io.javalin.http.Context;
 import jakarta.servlet.http.HttpSession;
 import java.sql.SQLException;
 
-/**
- * Login sessions. Only the account ID is kept in the session, and the account is
- * re-read from the database on every request. The browser never tells the API
- * who it is acting as.
- */
 public final class Auth {
     private static final String USER_ID = "userId";
-    private static final String ADMIN_ID = "adminId"; // kept apart from students and owners
+    private static final String ADMIN_ID = "adminId";
 
     private Auth() {
     }
@@ -36,7 +31,7 @@ public final class Auth {
         User user = userId == null ? null : User.findById(userId);
         if (user == null || !user.isActive()) {
             if (userId != null) {
-                signOut(ctx); // the account is gone or no longer active
+                signOut(ctx);
             }
             throw new ApiException(401, "Please log in to continue.");
         }
@@ -57,13 +52,11 @@ public final class Auth {
         throw new ApiException(403, "Only resource owners can do this.");
     }
 
-    /** The signed-in admin, or null. */
     public static Admin currentAdmin(Context ctx) throws SQLException {
         String adminId = sessionValue(ctx, ADMIN_ID);
         return adminId == null ? null : Admin.findById(adminId);
     }
 
-    /** 401 when nobody is logged in, 403 for students and owners. */
     public static Admin requireAdmin(Context ctx) throws SQLException {
         Admin admin = currentAdmin(ctx);
         if (admin != null) {

@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-/** Booking requests, approvals, returns and cash payments. */
 public final class BookingRoutes {
     private BookingRoutes() {
     }

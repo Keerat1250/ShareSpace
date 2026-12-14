@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Read-only views of users and bookings for the admin. Nothing here changes data. */
 public final class AdminRoutes {
     private AdminRoutes() {
     }
@@ -30,7 +29,6 @@ public final class AdminRoutes {
         ctx.json(rows);
     }
 
-    /** findById only returns students and owners. */
     private static User findOr404(String userId) throws SQLException {
         User user = User.findById(userId);
         if (user == null) {

@@ -3,12 +3,10 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
-/** Browsing the catalogue and, for owners, managing their resources. */
 public final class ResourceRoutes {
     private ResourceRoutes() {
     }
 
-    /** Public. Optional query values: search, category, availableOnly, sort. */
     public static void list(Context ctx) throws SQLException {
         String search = ctx.queryParam("search");
         Resource.Category category = parseCategory(ctx.queryParam("category"));
