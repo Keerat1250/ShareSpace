@@ -1,3 +1,33 @@
+Improve ShareSpace project documentation
+## Project Architecture
+
+ShareSpace is a resource-sharing platform designed to connect students and resource owners through a centralized booking system.
+
+### Main Components
+
+- **Frontend:** Provides the user interface for interacting with the platform.
+- **Java Backend:** Handles application logic, user management, resource management and booking operations.
+- **API Layer:** Exposes endpoints for communication between the frontend and backend.
+- **MySQL Database:** Stores users, resources, bookings and related application data.
+- **Notification System:** Supports notifications for important booking-related events.
+
+### Application Workflow
+
+1. Users register and log in to the platform.
+2. Students browse and search for available resources.
+3. Students submit booking requests.
+4. Resource owners review and manage booking requests.
+5. The system updates booking records and resource availability.
+6. Notifications communicate relevant booking updates.
+
+### Technology Stack
+
+- Java
+- MySQL
+- JDBC
+- JavaScript
+- React (if used by the current frontend)
+- Maven
 # ShareSpace
 
 A college resource sharing system. Students request equipment such as laptops, cameras
