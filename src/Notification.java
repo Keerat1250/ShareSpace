@@ -6,10 +6,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * One entry in a user's notification history.
- * Every read and change is limited to the given user's own rows.
- */
 public record Notification(int id, String bookingId, Type type, String message,
                            boolean read, LocalDateTime createdAt) {
 
@@ -18,9 +14,8 @@ public record Notification(int id, String bookingId, Type type, String message,
     }
 
     private static final int HISTORY_LIMIT = 50;
-    private static final int DUPLICATE_KEY = 1062; // MySQL error code
+    private static final int DUPLICATE_KEY = 1062;
 
-    /** Saves a notification. False if the user already has this one for the booking. */
     public static boolean create(String userId, String bookingId, Type type, String message)
             throws SQLException {
         String sql = "INSERT INTO notifications (user_id, booking_id, type, message) VALUES (?, ?, ?, ?)";
@@ -40,7 +35,6 @@ public record Notification(int id, String bookingId, Type type, String message,
         }
     }
 
-    /** The user's latest notifications, newest first. */
     public static List<Notification> findByUser(String userId) throws SQLException {
         String sql = "SELECT * FROM notifications WHERE user_id = ? ORDER BY notification_id DESC LIMIT "
                 + HISTORY_LIMIT;
@@ -63,7 +57,6 @@ public record Notification(int id, String bookingId, Type type, String message,
         return list;
     }
 
-    /** Counts every unread notification, including ones older than the history shown. */
     public static int countUnread(String userId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = FALSE";
         try (Connection conn = DBConnection.getConnection();
@@ -76,14 +69,13 @@ public record Notification(int id, String bookingId, Type type, String message,
         }
     }
 
-    /** False if there is no such notification or it belongs to someone else. */
     public static boolean markRead(int id, String userId) throws SQLException {
         String sql = "UPDATE notifications SET is_read = TRUE WHERE notification_id = ? AND user_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.setString(2, userId);
-            return ps.executeUpdate() == 1; // counts matched rows, so already-read is still true
+            return ps.executeUpdate() == 1;
         }
     }
 

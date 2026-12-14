@@ -13,15 +13,10 @@ import java.util.List;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/**
- * The single administrator account, and the overdue rule the administrator watches.
- * It is kept apart from User because an admin does not borrow or lend, and its
- * password is stored as a salted hash instead of the encoding used by User.
- */
 public class Admin {
     private static final String HASH_NAME = "pbkdf2";
     private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
-    private static final int ITERATIONS = 600_000; // deliberately slow, to resist guessing
+    private static final int ITERATIONS = 600_000;
     private static final int SALT_BYTES = 16;
     private static final int HASH_BITS = 256;
 
@@ -50,9 +45,6 @@ public class Admin {
         return "ACTIVE".equalsIgnoreCase(status);
     }
 
-    // ----- Passwords -----
-
-    /** Returns "pbkdf2$iterations$salt$hash". A new random salt is used every time. */
     public static String hashPassword(String password) {
         byte[] salt = new byte[SALT_BYTES];
         new SecureRandom().nextBytes(salt);
@@ -61,7 +53,6 @@ public class Admin {
                 base64.encodeToString(salt), base64.encodeToString(derive(password, salt, ITERATIONS)));
     }
 
-    /** False for a wrong password, and for any stored value that is not one of our hashes. */
     public static boolean passwordMatches(String password, String stored) {
         if (password == null || stored == null) return false;
         String[] parts = stored.split("\\$");
@@ -70,7 +61,7 @@ public class Admin {
             byte[] salt = Base64.getDecoder().decode(parts[2]);
             byte[] expected = Base64.getDecoder().decode(parts[3]);
             byte[] actual = derive(password, salt, Integer.parseInt(parts[1]));
-            return MessageDigest.isEqual(expected, actual); // takes the same time either way
+            return MessageDigest.isEqual(expected, actual);
         } catch (IllegalArgumentException e) {
             return false;
         }
@@ -85,25 +76,19 @@ public class Admin {
         }
     }
 
-    // ----- Account -----
-
-    /** The admin account with this email, whatever its status, or null. */
     public static Admin findByEmail(String email) throws SQLException {
         return queryOne(SELECT_ADMIN + " AND LOWER(email) = ?", email.trim().toLowerCase());
     }
 
-    /** True when the account is active and the password matches the stored hash. */
     public boolean acceptsPassword(String password) {
         return isActive() && passwordMatches(password, passwordHash);
     }
 
-    /** The active admin with this ID, or null. */
     public static Admin findById(String userId) throws SQLException {
         Admin admin = queryOne(SELECT_ADMIN + " AND user_id = ?", userId);
         return admin != null && admin.isActive() ? admin : null;
     }
 
-    /** Used by AdminSetup. There must be exactly one admin row. */
     public static Admin findOnlyAccount() throws SQLException {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(SELECT_ADMIN);
@@ -142,9 +127,6 @@ public class Admin {
         }
     }
 
-    // ----- Overdue bookings -----
-
-    /** Overdue means still APPROVED (not returned) after the end date. */
     public static boolean isOverdue(Booking booking, LocalDate today) {
         return booking.getStatus() == Booking.Status.APPROVED && booking.getEndDate().isBefore(today);
     }
@@ -153,7 +135,6 @@ public class Admin {
         return ChronoUnit.DAYS.between(booking.getEndDate(), today);
     }
 
-    /** Longest overdue first. Worked out on every call, so nothing has to be marked. */
     public static List<Booking> findOverdueBookings(LocalDate today) throws SQLException {
         return Booking.findAll().stream()
                 .filter(booking -> isOverdue(booking, today))

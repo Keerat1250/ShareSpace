@@ -2,12 +2,6 @@ import java.io.Console;
 import java.sql.SQLException;
 import java.util.Arrays;
 
-/**
- * One-time setup of the admin account. Run it yourself from the project folder:
- *     javac -encoding UTF-8 -cp "lib/*" -d out src/*.java
- *     java -cp "out;lib/*" AdminSetup
- * The password is typed hidden and only its hash is stored.
- */
 public class AdminSetup {
     private static final int MIN_LENGTH = 12;
     private static final int MAX_LENGTH = 100;
@@ -44,7 +38,6 @@ public class AdminSetup {
                 console.printf("The passwords do not match. Nothing was changed.%n");
                 return;
             }
-            // The login form trims spaces at the ends, so they are not allowed.
             if (password.length() < MIN_LENGTH || password.length() > MAX_LENGTH || !password.equals(password.trim())) {
                 console.printf("Use %d to %d characters with no space at either end. Nothing was changed.%n",
                         MIN_LENGTH, MAX_LENGTH);
