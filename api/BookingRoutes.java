@@ -9,10 +9,8 @@ public final class BookingRoutes {
     private BookingRoutes() {
     }
 
-    // ----- Student actions -----
-
     public static void create(Context ctx) throws SQLException, BookingException {
-        Student student = Auth.requireStudent(ctx); // freshly read from the database
+        Student student = Auth.requireStudent(ctx);
         Input in = Input.of(ctx);
         Resource resource = ResourceRoutes.findOr404(in.text("resourceId", "Resource", 50));
 
@@ -46,8 +44,6 @@ public final class BookingRoutes {
         Booking.returnBooking(ctx.pathParam("id"), student.getUserId());
         sendBooking(ctx);
     }
-
-    // ----- Owner actions -----
 
     public static void forOwner(Context ctx) throws SQLException {
         Owner owner = Auth.requireOwner(ctx);
@@ -88,7 +84,6 @@ public final class BookingRoutes {
         ctx.status(201).json(recorded);
     }
 
-    /** The owner confirms the item is back. */
     public static void confirmReturn(Context ctx) throws SQLException, BookingException {
         Owner owner = Auth.requireOwner(ctx);
         Booking booking = Booking.findById(ctx.pathParam("id"));
@@ -101,9 +96,6 @@ public final class BookingRoutes {
                 booking.getOwnerName() + " confirmed the return of " + booking.getResourceName() + ".");
     }
 
-    // ----- Either role -----
-
-    /** One booking, visible only to its student and its owner. */
     public static void get(Context ctx) throws SQLException {
         User user = Auth.requireUser(ctx);
         Booking booking = Booking.findById(ctx.pathParam("id"));
@@ -123,9 +115,6 @@ public final class BookingRoutes {
         ctx.json(rows.stream().map(Views::transaction).toList());
     }
 
-    // ----- Helpers -----
-
-    /** Replies with the booking as it is now, and returns it. */
     private static Booking sendBooking(Context ctx) throws SQLException {
         Booking booking = Booking.findById(ctx.pathParam("id"));
         ctx.json(Views.booking(booking));
