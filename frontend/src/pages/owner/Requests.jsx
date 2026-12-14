@@ -23,7 +23,8 @@ const DECISIONS = {
 
 export default function Requests() {
   const { data: bookings, error, reload } = useAsync(bookingApi.forOwner)
-  const [choice, setChoice] = useState(null)
+  const [choice, setChoice] = useState(null) // { type, booking }
+  // Oldest request first, as in Booking.findPendingByOwner
   const pending = bookings?.filter((b) => b.status === 'PENDING').reverse()
   const decision = choice && DECISIONS[choice.type]
 

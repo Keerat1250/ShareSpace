@@ -12,11 +12,20 @@ import org.eclipse.jetty.http.HttpCookie;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Web API for ShareSpace. It only translates HTTP requests into calls on the
+ * existing backend classes. Run from the project folder:
+ *     mvn compile exec:java
+ */
 public class ApiServer {
     private static final Logger LOG = LoggerFactory.getLogger(ApiServer.class);
     private static final int PORT = 7070;
 
-    static final Object BACKEND_LOCK = new Object();
+    /**
+     * DBConnection reloads its shared static settings on every call, so it is not
+     * safe to use from several threads at once. Requests therefore take turns.
+     */
+    static final Object BACKEND_LOCK = new Object(); // also used by PushService
 
     public static void main(String[] args) {
         if (!DBConnection.testConnection()) {
@@ -28,9 +37,10 @@ public class ApiServer {
     }
 
     private static void configure(JavalinConfig config) {
-        config.jetty.host = "127.0.0.1";
+        config.jetty.host = "127.0.0.1"; // this computer only
         config.jetty.port = PORT;
 
+        // Login cookie: hidden from scripts and not sent by other websites.
         config.jetty.modifyServletContextHandler(handler -> {
             SessionHandler sessions = handler.getSessionHandler();
             sessions.setHttpOnly(true);
@@ -78,10 +88,12 @@ public class ApiServer {
         config.routes.post("/api/push/subscribe", inTurn(NotificationRoutes::subscribe));
         config.routes.post("/api/push/unsubscribe", inTurn(NotificationRoutes::unsubscribe));
 
+        // Each of these checks for the admin on the server. The admin only reads.
         config.routes.get("/api/admin/users", inTurn(AdminRoutes::users));
         config.routes.get("/api/admin/bookings", inTurn(AdminRoutes::bookings));
         config.routes.get("/api/admin/overdue", inTurn(AdminRoutes::overdue));
 
+        // Errors: business rules keep the backend's own message.
         config.routes.exception(ApiException.class, (e, ctx) -> error(ctx, e.getStatus(), e.getMessage()));
         config.routes.exception(InvalidUserException.class, (e, ctx) -> backendError(ctx, e));
         config.routes.exception(InvalidResourceException.class, (e, ctx) -> backendError(ctx, e));
@@ -90,13 +102,17 @@ public class ApiServer {
         config.routes.exception(Exception.class, (e, ctx) -> serverError(ctx, e));
     }
 
+    /**
+     * Changes must be sent as JSON. Other websites cannot do that without the
+     * browser first asking this server for permission, which it never gives.
+     */
     private static void requireJson(Context ctx) {
         if (ctx.method() == HandlerType.POST || ctx.method() == HandlerType.PATCH) {
             String type = ctx.contentType();
             if (type == null || !type.toLowerCase().startsWith("application/json")) {
                 throw new ApiException(415, "Send the request as application/json.");
             }
-            ctx.body();
+            ctx.body(); // read it now so a slow upload does not hold up other requests
         }
     }
 
@@ -113,7 +129,7 @@ public class ApiServer {
         if (message.startsWith("An account already exists")) {
             error(ctx, 409, message);
         } else if (e.getCause() instanceof SQLException) {
-            serverError(ctx, e);
+            serverError(ctx, e); // do not show database details to the browser
         } else if (message.startsWith("Resource not found")) {
             error(ctx, 404, message);
         } else {

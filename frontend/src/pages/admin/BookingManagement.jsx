@@ -27,6 +27,7 @@ export default function BookingManagement() {
   const [viewing, setViewing] = useState(null)
 
   const [bookings, overdue] = data ?? []
+  // The server decides what is overdue; the page only looks the answer up.
   const daysLate = new Map(overdue?.map((row) => [row.booking.bookingId, row.daysOverdue]))
   const shown = bookings?.filter((b) => {
     if (filter === 'ALL') return true

@@ -35,6 +35,7 @@ function Tracker({ status }) {
 }
 
 export default function BookingCard({ booking, viewer = 'STUDENT', children }) {
+  // The booking a notification was opened for (?booking=...) is outlined and scrolled to.
   const [params] = useSearchParams()
   const opened = params.get('booking') === booking.bookingId
   const card = useRef(null)

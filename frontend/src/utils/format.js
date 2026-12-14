@@ -1,3 +1,4 @@
+/** YYYY-MM-DD in local time. toISOString() would use UTC and can give the wrong day. */
 export function toDateString(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
@@ -15,6 +16,7 @@ export function addDays(value, days) {
   return toDateString(date)
 }
 
+/** Whole days from today to the given date. Negative means it has passed. */
 export function daysUntil(value) {
   return Math.round((parseDate(value) - parseDate(toDateString())) / 86_400_000)
 }
@@ -27,6 +29,7 @@ export function formatDate(value) {
   })
 }
 
+/** For a server date and time such as 2026-12-11T14:05:00. */
 export function formatDateTime(value) {
   return new Date(value).toLocaleString('en-IN', {
     day: 'numeric',

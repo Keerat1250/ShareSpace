@@ -10,12 +10,15 @@ import useAsync from '../../hooks/useAsync.js'
 const initialFilters = { search: '', category: '', sort: '', availableOnly: false }
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-8'
 
+/** Used by both the public page and the student dashboard. */
 export default function Catalogue({ basePath }) {
   const [filters, setFilters] = useState(initialFilters)
+  // Categories that have at least one resource; only these are offered in the filter.
   const [listed, setListed] = useState([])
 
   const loader = useCallback(async () => {
     const list = await resourceApi.list(filters)
+    // An unfiltered answer is the whole catalogue, so it tells us which categories exist.
     if (!filters.search && !filters.category && !filters.availableOnly) {
       setListed([...new Set(list.map((resource) => resource.category))])
     }
@@ -55,6 +58,7 @@ export default function Catalogue({ basePath }) {
         </div>
         <Field label="Category" as="select" value={filters.category} onChange={set('category')}>
           <option value="">All categories</option>
+          {/* Object.keys keeps the usual category order */}
           {Object.keys(CATEGORIES)
             .filter((key) => listed.includes(key))
             .map((key) => (

@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 
+// Sidebar entries for each role.
 export const adminNav = [
   { path: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/admin/overdue', label: 'Overdue Bookings', icon: ClockAlert },

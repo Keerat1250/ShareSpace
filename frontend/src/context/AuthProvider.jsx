@@ -4,11 +4,13 @@ import { disablePush } from '../utils/push.js'
 import { AuthContext } from './AuthContext.js'
 
 export default function AuthProvider({ children }) {
+  // undefined = still checking the session, null = logged out
   const [user, setUser] = useState(undefined)
 
   const refresh = useCallback(() => authApi.me().then(setUser, () => setUser(null)), [])
 
   useEffect(() => {
+    // If the session ends (timeout or server restart), protected pages go to login.
     onSessionExpired(() => setUser(null))
     refresh()
   }, [refresh])
@@ -24,6 +26,7 @@ export default function AuthProvider({ children }) {
         return loggedIn
       },
       async logout() {
+        // While still signed in, stop this browser receiving the account's alerts.
         await disablePush().catch(() => {})
         await authApi.logout()
         setUser(null)

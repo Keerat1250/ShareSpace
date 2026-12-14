@@ -18,6 +18,7 @@ const TABS = [
 ]
 
 const filters = {
+  // Approved and not yet returned, most urgent first
   OUTSTANDING: (list) =>
     list.filter((b) => b.status === 'APPROVED').toSorted((a, b) => a.endDate.localeCompare(b.endDate)),
   UNPAID: (list) => list.filter((b) => b.status === 'APPROVED' && b.paymentStatus === 'UNPAID'),
@@ -79,6 +80,7 @@ function ReturnModal({ booking, onDone, onClose }) {
 export default function OwnerBookings() {
   const { data: bookings, error, reload } = useAsync(bookingApi.forOwner)
   const [params] = useSearchParams()
+  // A booking opened from a notification may already be returned, so show everything.
   const [tab, setTab] = useState(params.has('booking') ? 'ALL' : 'OUTSTANDING')
   const [paying, setPaying] = useState(null)
   const [returning, setReturning] = useState(null)

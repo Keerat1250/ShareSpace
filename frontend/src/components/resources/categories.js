@@ -9,6 +9,7 @@ import {
   Projector,
 } from 'lucide-react'
 
+// Keys match Resource.Category in Java.
 export const CATEGORIES = {
   LAPTOPS: { label: 'Laptops', icon: Laptop },
   CAMERAS: { label: 'Cameras', icon: Camera },

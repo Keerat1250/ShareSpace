@@ -1,3 +1,5 @@
+// Mirrors the checks in User.java and Main.java. The server stays the authority.
+
 export const MAX_BOOKING_DAYS = 7
 
 export function isValidEmail(email) {

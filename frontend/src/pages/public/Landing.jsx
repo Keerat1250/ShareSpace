@@ -27,6 +27,7 @@ function Hero() {
   return (
     <section className="page pt-28 pb-20">
       <motion.div initial="hidden" animate="show" transition={{ staggerChildren: 0.12 }}>
+        {/* Name on the left, what it is on the right, joined by one rule. */}
         <div className="border-gold-300/25 flex flex-col gap-4 border-b pb-7 md:flex-row md:items-end md:justify-between">
           <motion.h1 variants={rise}>
             <Wordmark className="text-gold-200 text-[clamp(3.25rem,8.5vw,7rem)] tracking-normal" />
@@ -42,7 +43,8 @@ function Hero() {
 
       <div className="mt-6 grid items-center gap-8 lg:grid-cols-2">
         <motion.div initial="hidden" animate="show" transition={{ staggerChildren: 0.1 }}>
-          <motion.h2>
+          {/* w-fit keeps the gradient as wide as the words, so both colours show */}
+          <motion.h2
             variants={rise}
             className="to-gold-300 via-gold-200 w-fit bg-linear-to-r from-white from-20% bg-clip-text pb-1 text-[clamp(1.5rem,7vw,2.25rem)] leading-tight font-bold text-transparent"
           >
@@ -62,7 +64,8 @@ function Hero() {
               Share your equipment
             </Button>
           </motion.div>
-          <motion.dl>
+          {/* The booking rules, set as one specification strip */}
+          <motion.dl
             variants={rise}
             className="mt-10 grid max-w-lg grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-5"
           >

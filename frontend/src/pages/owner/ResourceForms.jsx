@@ -55,6 +55,7 @@ function FormModal({ title, initial, submitLabel, success, save, onSaved, onClos
   )
 }
 
+// Number('') is 0, so blank inputs are turned into NaN to be rejected.
 const toNumber = (value) => (String(value).trim() === '' ? NaN : Number(value))
 
 export function AddResourceForm(props) {

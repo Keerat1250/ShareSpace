@@ -3,10 +3,12 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
+/** Browsing the catalogue and, for owners, managing their resources. */
 public final class ResourceRoutes {
     private ResourceRoutes() {
     }
 
+    /** Public. Optional query values: search, category, availableOnly, sort. */
     public static void list(Context ctx) throws SQLException {
         String search = ctx.queryParam("search");
         Resource.Category category = parseCategory(ctx.queryParam("category"));
@@ -24,6 +26,7 @@ public final class ResourceRoutes {
             found = Resource.findAll();
         }
 
+        // Apply whichever filters the query above did not already cover.
         found = found.stream()
                 .filter(r -> category == null || r.getCategory() == category)
                 .filter(r -> !availableOnly || r.isAvailable())
@@ -45,6 +48,8 @@ public final class ResourceRoutes {
         Resource resource = findOr404(ctx.pathParam("id"));
         ctx.json(Map.of("available", resource.isAvailable(), "eligible", resource.isEligible(student)));
     }
+
+    // ----- Owner actions -----
 
     public static void mine(Context ctx) throws SQLException {
         Owner owner = Auth.requireOwner(ctx);
@@ -90,6 +95,10 @@ public final class ResourceRoutes {
         ctx.status(204);
     }
 
+    /**
+     * The backend update and delete methods do not check who owns the resource
+     * (the console menu does it), so the API must check before calling them.
+     */
     private static Resource ownedResource(Context ctx) throws SQLException {
         Owner owner = Auth.requireOwner(ctx);
         Resource resource = Resource.findById(ctx.pathParam("id"));
@@ -98,6 +107,8 @@ public final class ResourceRoutes {
         }
         return resource;
     }
+
+    // ----- Helpers -----
 
     static Resource findOr404(String resourceId) throws SQLException {
         Resource resource = Resource.findById(resourceId);

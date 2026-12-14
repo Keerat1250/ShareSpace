@@ -6,6 +6,7 @@ import ToastProvider from './components/ui/ToastProvider.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
 
+/** Scrolls to the #section in the URL, or to the top on a new page. */
 function ScrollManager() {
   const { pathname, hash, key } = useLocation()
 
@@ -22,6 +23,7 @@ function ScrollManager() {
 
 export default function App() {
   return (
+    // reducedMotion="user" follows the operating system's accessibility setting
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <AuthProvider>

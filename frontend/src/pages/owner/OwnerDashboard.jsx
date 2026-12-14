@@ -100,6 +100,7 @@ export default function OwnerDashboard() {
         </section>
       </div>
 
+      {/* One row per resource: its name, then its four numbers */}
       <section className="mt-8">
         <SectionTitle title="Availability" to="/owner/resources" />
         {resources.length === 0 ? (
