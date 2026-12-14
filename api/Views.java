@@ -3,11 +3,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * The JSON shapes sent to the browser.
- * Backend objects are copied into these records so that fields such as the
- * encoded password can never be sent by accident.
- */
 public final class Views {
     private Views() {
     }
@@ -40,15 +35,12 @@ public final class Views {
                                    boolean read, String createdAt) {
     }
 
-    /** unread counts all unread notifications, not only the ones in items. */
     public record NotificationList(int unread, List<NotificationView> items) {
     }
 
-    /** student holds the contact details of the borrower. */
     public record OverdueView(BookingView booking, long daysOverdue, Profile student) {
     }
 
-    /** Matches the text line built by Booking.queryTransactions. */
     private static final Pattern TRANSACTION_LINE = Pattern.compile(
             "^(\\S+) \\| Booking: (\\S+) \\| Amount: \\D*(\\d+(?:[.,]\\d+)?) \\| Method: (\\S+) "
             + "\\| Status: (\\S+) \\| Recorded By: (\\S+) \\| Time: (\\S+) (\\d{2}:\\d{2}:\\d{2}).*$");
@@ -65,7 +57,6 @@ public final class Views {
         return list.stream().map(Views::booking).toList();
     }
 
-    /** The backend returns payments as formatted text, so split it back into fields. */
     public static TransactionView transaction(String line) {
         Matcher m = TRANSACTION_LINE.matcher(line);
         if (!m.matches()) {

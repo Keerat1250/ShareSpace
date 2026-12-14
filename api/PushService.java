@@ -32,18 +32,11 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Web Push: the server's VAPID keys, the sending of notifications and the hourly
- * check for overdue bookings.
- * Sending happens on its own thread, so a slow push service never holds up
- * requests. That thread takes BACKEND_LOCK only while it uses the database.
- */
 public final class PushService {
     private static final Logger LOG = LoggerFactory.getLogger(PushService.class);
-    private static final Path KEY_FILE = Path.of("vapid.local.properties"); // ignored by git
+    private static final Path KEY_FILE = Path.of("vapid.local.properties");
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-    /** The push services of Chrome, Firefox, Edge and Safari. */
     private static final List<String> PUSH_HOSTS = List.of("fcm.googleapis.com", "jmt17.google.com",
             "push.services.mozilla.com", "notify.windows.com", "push.apple.com");
 
@@ -54,13 +47,12 @@ public final class PushService {
         return thread;
     });
 
-    private static VAPIDKeyPair keys; // stays null if the keys cannot be loaded
+    private static VAPIDKeyPair keys;
     private static String subject;
 
     private PushService() {
     }
 
-    /** Reads the VAPID keys, creating them the first time the server runs. */
     public static void loadKeys() {
         try {
             if (!Files.exists(KEY_FILE)) {
@@ -76,7 +68,6 @@ public final class PushService {
                     PrivateKeySources.ofPKCS8Bytes(base64.decode(properties.getProperty("vapid.privateKey"))),
                     PublicKeySources.ofX509Bytes(base64.decode(properties.getProperty("vapid.publicKey"))));
         } catch (IOException | GeneralSecurityException | RuntimeException e) {
-            // The exception's text is not logged, in case it quotes the key.
             LOG.error("Web Push is off: could not load {} ({})", KEY_FILE, e.getClass().getSimpleName());
         }
     }
@@ -90,24 +81,19 @@ public final class PushService {
         Base64.Encoder base64 = Base64.getEncoder();
         properties.setProperty("vapid.publicKey", base64.encodeToString(pair.getPublic().getEncoded()));
         properties.setProperty("vapid.privateKey", base64.encodeToString(pair.getPrivate().getEncoded()));
-        properties.setProperty("vapid.subject", "mailto:admin@sharespace.edu"); // contact for push services
+        properties.setProperty("vapid.subject", "mailto:admin@sharespace.edu");
         try (Writer writer = Files.newBufferedWriter(KEY_FILE)) {
             properties.store(writer, "ShareSpace Web Push keys. Keep this file private; never commit it.");
         }
         LOG.info("Created new Web Push keys in {}", KEY_FILE);
     }
 
-    /** The key the browser needs to subscribe, or null if Web Push is off. */
     public static String publicKey() {
         return keys == null ? null : keys.extractPublicKeyInUncompressedFormAsString();
     }
 
-    /**
-     * The server posts to whatever address a browser gives it, so only real push
-     * services are accepted.
-     */
     public static boolean isPushServiceAddress(String endpoint) {
-        if (!endpoint.matches("[!-~]+")) { // printable ASCII, as the column requires
+        if (!endpoint.matches("[!-~]+")) {
             return false;
         }
         try {
@@ -121,12 +107,6 @@ public final class PushService {
         }
     }
 
-    /**
-     * Saves a notification and pushes it to the user's browsers. Does nothing if
-     * the user already has it. Call this while holding BACKEND_LOCK, as every
-     * request handler does, and only after the booking change is committed.
-     * A problem here is only logged, so it cannot make that change look failed.
-     */
     public static void notifyUser(String userId, String bookingId, Notification.Type type, String message) {
         try {
             if (Notification.create(userId, bookingId, type, message) && keys != null) {
@@ -138,12 +118,10 @@ public final class PushService {
         }
     }
 
-    /** Looks for overdue bookings now and then every hour, while the server runs. */
     public static void startOverdueChecks() {
         SENDER.scheduleWithFixedDelay(PushService::notifyOverdue, 0, 1, TimeUnit.HOURS);
     }
 
-    /** Safe to repeat: each person is told only once about each overdue booking. */
     private static void notifyOverdue() {
         synchronized (ApiServer.BACKEND_LOCK) {
             try {
@@ -156,7 +134,6 @@ public final class PushService {
                                     + ", due on " + booking.getEndDate() + ".");
                 }
             } catch (SQLException | RuntimeException e) {
-                // Caught so that one failure does not cancel the later checks.
                 LOG.error("Could not check for overdue bookings", e);
             }
         }
@@ -177,7 +154,6 @@ public final class PushService {
         }
     }
 
-    /** One failed browser is logged and skipped, so the others still get the message. */
     private static void send(BrowserSubscription browser, String json) {
         try {
             PushSubscription.Keys browserKeys = new PushSubscription.Keys();
@@ -191,7 +167,7 @@ public final class PushService {
                     .pushSubscription(target)
                     .vapidJWTExpiresAfter(15, TimeUnit.MINUTES)
                     .vapidJWTSubject(subject)
-                    .pushMessage(json) // encrypted for this browser only
+                    .pushMessage(json)
                     .ttl(1, TimeUnit.DAYS)
                     .urgencyNormal()
                     .build(keys)
@@ -200,7 +176,7 @@ public final class PushService {
                     .build();
 
             int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-            if (status == 404 || status == 410) { // the browser unsubscribed or the subscription expired
+            if (status == 404 || status == 410) {
                 synchronized (ApiServer.BACKEND_LOCK) {
                     BrowserSubscription.deleteExpired(browser.endpoint());
                 }
@@ -210,7 +186,6 @@ public final class PushService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException | SQLException | RuntimeException e) {
-            // The address is not logged: anyone holding it could push to that browser.
             LOG.warn("Could not send a push notification ({})", e.getClass().getSimpleName());
         }
     }

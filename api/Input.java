@@ -3,11 +3,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.http.Context;
 
-/**
- * Reads and checks a JSON request body.
- * The checks match the ones the console menus in Main.java apply to typed input,
- * plus the column lengths of the database tables.
- */
 public class Input {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -33,7 +28,6 @@ public class Input {
         return body.hasNonNull(field);
     }
 
-    /** Required, non-empty, trimmed text. */
     public String text(String field, String label, int maxLength) {
         JsonNode value = body.get(field);
         String text = value != null && value.isTextual() ? value.asText().trim() : "";
