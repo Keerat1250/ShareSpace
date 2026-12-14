@@ -3,15 +3,9 @@ import java.sql.SQLException;
 import java.util.Base64;
 import java.util.Map;
 
-/**
- * Notification history and this browser's Web Push subscription.
- * The user always comes from the session, so nobody can reach another account.
- */
 public final class NotificationRoutes {
     private NotificationRoutes() {
     }
-
-    // ----- History -----
 
     public static void list(Context ctx) throws SQLException {
         String userId = Auth.requireUser(ctx).getUserId();
@@ -21,7 +15,6 @@ public final class NotificationRoutes {
     public static void markRead(Context ctx) throws SQLException {
         String userId = Auth.requireUser(ctx).getUserId();
         String id = ctx.pathParam("id");
-        // Up to nine digits always fits in an int.
         if (!id.matches("\\d{1,9}") || !Notification.markRead(Integer.parseInt(id), userId)) {
             throw new ApiException(404, "Notification not found.");
         }
@@ -32,8 +25,6 @@ public final class NotificationRoutes {
         Notification.markAllRead(Auth.requireUser(ctx).getUserId());
         ctx.status(204);
     }
-
-    // ----- Web Push -----
 
     public static void publicKey(Context ctx) throws SQLException {
         Auth.requireUser(ctx);

@@ -29,7 +29,6 @@ public final class AuthRoutes {
         ctx.status(201).json(Views.profile(owner));
     }
 
-    /** One login for every role. The admin is checked first because it has its own password hash. */
     public static void login(Context ctx) throws InvalidUserException, SQLException {
         Input in = Input.of(ctx);
         String email = in.text("email", "Email", 100);
@@ -38,7 +37,7 @@ public final class AuthRoutes {
         Admin admin = Admin.findByEmail(email);
         if (admin != null) {
             if (!admin.acceptsPassword(password)) {
-                throw new ApiException(401, "Incorrect password."); // same wording as for students
+                throw new ApiException(401, "Incorrect password.");
             }
             Auth.signInAdmin(ctx, admin);
             ctx.json(Views.adminProfile(admin));
@@ -51,7 +50,7 @@ public final class AuthRoutes {
             ctx.json(Views.profile(user));
         } catch (InvalidUserException e) {
             if (e.getCause() instanceof SQLException) {
-                throw e; // database problem, not a wrong password
+                throw e;
             }
             throw new ApiException(401, e.getMessage());
         }
@@ -67,11 +66,6 @@ public final class AuthRoutes {
         ctx.json(admin != null ? Views.adminProfile(admin) : Views.profile(Auth.requireUser(ctx)));
     }
 
-    /**
-     * Updates any of name, email, phone, department and (students) roll number.
-     * The backend saves each field separately, so everything is checked before
-     * the first one is saved.
-     */
     public static void updateMe(Context ctx) throws SQLException, InvalidUserException {
         User user = Auth.requireUser(ctx);
         Input in = Input.of(ctx);
