@@ -11,7 +11,6 @@ import useAsync from '../../hooks/useAsync.js'
 import { formatPrice } from '../../utils/format.js'
 import { AddResourceForm, EditDetailsForm, QuantityForm } from './ResourceForms.jsx'
 
-// Bookings are needed to split the stock into pending and borrowed units.
 const loadInventory = () => Promise.all([resourceApi.mine(), bookingApi.forOwner()])
 
 function ResourceRow({ resource, bookings, onAction }) {

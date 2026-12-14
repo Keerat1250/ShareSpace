@@ -6,16 +6,12 @@ import {
   Wallet,
 } from 'lucide-react'
 
-// Everything here must match what the Java backend actually supports.
-
-// Rules from Booking.java and Student.java
 export const rules = [
   { value: '7', unit: 'days', label: 'Longest single booking' },
   { value: '3', unit: 'items', label: 'Borrowed at one time' },
   { value: 'Cash', label: 'Paid to the owner, offline' },
 ]
 
-// One booking, start to finish. `status` uses the words shown in the dashboards.
 export const steps = [
   {
     icon: Search,
@@ -46,7 +42,6 @@ export const steps = [
   },
 ]
 
-// Keys match Resource.Category; the photo is only an example of the category.
 export const categories = [
   { key: 'LAPTOPS', examples: 'For coding and project work', photo: 'laptop' },
   { key: 'CAMERAS', examples: 'DSLR and mirrorless cameras', photo: 'camera' },

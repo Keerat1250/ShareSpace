@@ -15,7 +15,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const EyeIcon = showPassword ? EyeOff : Eye
 
-  // Covers both "already logged in" and "just logged in".
   if (user) return <Navigate to={state?.from ?? homeFor(user)} replace />
 
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }))
@@ -61,8 +60,7 @@ export default function Login() {
         }}
         className="space-y-4"
       >
-        {/* These autoComplete values ask the browser not to fill in saved logins. */}
-        <Field
+        <Field>
           label="University email"
           type="email"
           autoComplete="off"
@@ -70,7 +68,6 @@ export default function Login() {
           value={form.email}
           onChange={set('email')}
         />
-        {/* Room for the eye button; Edge's own reveal button is hidden to avoid two. */}
         <div className="relative [&_input]:pr-11 [&_input::-ms-reveal]:hidden">
           <Field
             label="Password"

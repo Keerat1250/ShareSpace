@@ -97,7 +97,6 @@ export default function Profile() {
   const { user, updateProfile } = useAuth()
   const toast = useToast()
   const student = user.role === 'STUDENT'
-  // Only students have a roll number.
   const fields = Object.entries(LABELS).filter(([key]) => key !== 'rollNumber' || student)
   const [form, setForm] = useState(() =>
     Object.fromEntries(fields.map(([key]) => [key, user[key] ?? ''])),

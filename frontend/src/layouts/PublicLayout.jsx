@@ -17,7 +17,6 @@ export default function PublicLayout() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  // The Browse pages are wider, so the header and footer line up with them.
   const { pathname } = useLocation()
   const account = user
     ? { to: homeFor(user), label: 'My dashboard' }
@@ -35,7 +34,6 @@ export default function PublicLayout() {
 
           <div className="hidden items-center gap-8 lg:flex xl:gap-11">
             {links.map((link) => {
-              // Only "Browse" is a page of its own; the other two scroll the landing page.
               const current = link.to === pathname
               return (
                 <Link

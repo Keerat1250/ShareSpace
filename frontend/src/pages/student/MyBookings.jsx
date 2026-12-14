@@ -36,7 +36,6 @@ export default function MyBookings() {
 
   const shown = bookings?.filter((b) => tab === 'ALL' || b.status === tab)
   const action = pending && ACTIONS[pending.type]
-  // The backend cannot record payment after a return, so warn first.
   const unpaidReturn =
     pending?.type === 'return' &&
     pending.booking.paymentStatus === 'UNPAID' &&

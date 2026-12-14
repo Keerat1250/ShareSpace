@@ -12,7 +12,6 @@ function Sidebar({ role, items, onNavigate }) {
   const navigate = useNavigate()
 
   async function handleLogout() {
-    // Leave the protected area first, so we land on home rather than the login page.
     navigate('/')
     await logout()
   }
@@ -29,7 +28,6 @@ function Sidebar({ role, items, onNavigate }) {
           <NavLink
             key={path}
             to={path}
-            // The dashboard link must not stay highlighted on its sub-pages.
             end={path.split('/').length === 2}
             onClick={onNavigate}
             className={({ isActive }) =>
@@ -64,7 +62,7 @@ function Sidebar({ role, items, onNavigate }) {
 
 export default function DashboardLayout({ role, items }) {
   const [open, setOpen] = useState(false)
-  const notifications = role !== 'Admin' // the admin does not receive any
+  const notifications = role !== 'Admin'
 
   return (
     <div className="page-light min-h-screen lg:pl-64">
@@ -72,8 +70,7 @@ export default function DashboardLayout({ role, items }) {
         <Sidebar role={role} items={items} />
       </aside>
 
-      {/* Phones: logo, bell and menu. Large screens: only a slim row for the bell. */}
-      <header
+      <header>
         className={`border-line bg-ink-900/90 sticky top-0 z-30 flex h-18 items-center justify-between border-b px-4 text-white backdrop-blur ${
           notifications ? 'lg:h-14 lg:justify-end lg:px-8' : 'lg:hidden'
         }`}

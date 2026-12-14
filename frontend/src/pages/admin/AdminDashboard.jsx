@@ -71,7 +71,6 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* grid-cols-1 lets long lines shorten on phones instead of widening the page. */}
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Recent
           title="Recently added users"
