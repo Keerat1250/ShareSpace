@@ -4,9 +4,6 @@ import ProductPhoto from '../resources/ProductPhoto.jsx'
 import { PRODUCTS } from '../resources/products.js'
 import { LogoMark } from '../ui/Logo.jsx'
 
-// Photo panels turn around the butterfly like a slow turntable: the front of the
-// ring is large and bright, the back is small, dimmed and passes behind the logo.
-
 const ITEMS = [
   ['laptop', 'LAPTOPS'],
   ['camera', 'CAMERAS'],
@@ -76,7 +73,6 @@ export default function HeroOrbit() {
       aria-label="A laptop, camera, projector, books, microscope and badminton rackets turning around the ShareSpace butterfly"
       className="relative mx-auto h-88 w-full max-w-160 select-none sm:h-108"
     >
-      {/* Soft champagne light behind the logo, and the line the panels travel on */}
       <div className="absolute top-1/2 left-1/2 size-80 max-w-full -translate-1/2 rounded-full bg-radial from-[#dcc08a2e] to-transparent to-70%" />
       <div
         ref={ring}
@@ -96,7 +92,6 @@ export default function HeroOrbit() {
           className="absolute top-1/2 left-1/2 w-26 overflow-hidden rounded-xl shadow-[0_18px_35px_-18px_#000] sm:w-40 sm:rounded-2xl"
         >
           <ProductPhoto resource={item} src={item.src} />
-          {/* A glass edge, and the shade that makes far panels recede */}
           <div className="absolute inset-0 rounded-[inherit] bg-linear-to-br from-white/15 via-transparent to-black/25 ring-1 ring-white/20 ring-inset" />
           <div className="bg-ink-950 absolute inset-0 opacity-(--shade)" />
         </div>

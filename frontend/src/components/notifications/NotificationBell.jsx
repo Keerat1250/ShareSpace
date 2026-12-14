@@ -6,7 +6,6 @@ import { formatDateTime } from '../../utils/format.js'
 import { Loading } from '../ui/states.jsx'
 import { useToast } from '../ui/toast.js'
 
-// The same titles as the popups in public/sw.js.
 const TITLES = {
   REQUESTED: 'New booking request',
   APPROVED: 'Booking approved',
@@ -16,13 +15,9 @@ const TITLES = {
   RETURNED: 'Return confirmed',
 }
 
-/**
- * Loads the history, and again on every page change, when the window is focused
- * and when a push arrives. There is no timer.
- */
 function useNotifications() {
   const { pathname } = useLocation()
-  const [data, setData] = useState(null) // { unread, items }
+  const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
 
   const refresh = useCallback(
@@ -94,7 +89,6 @@ function Item({ item, onOpen, onRead }) {
   )
 }
 
-/** The bell and its history panel, for students and owners. */
 export default function NotificationBell() {
   const { data, failed, refresh } = useNotifications()
   const [open, setOpen] = useState(false)
@@ -103,7 +97,6 @@ export default function NotificationBell() {
   const toast = useToast()
   const unread = data?.unread ?? 0
 
-  // A click anywhere else, or Escape, closes the panel.
   useEffect(() => {
     if (!open) return
     const outside = (event) => !area.current.contains(event.target) && setOpen(false)
@@ -116,7 +109,6 @@ export default function NotificationBell() {
     }
   }, [open])
 
-  /** Saves a change, then shows what the server now says. */
   async function change(action) {
     try {
       await action()
@@ -129,7 +121,6 @@ export default function NotificationBell() {
   async function openBooking(item) {
     setOpen(false)
     if (!item.read) await change(() => notificationApi.markRead(item.id))
-    // That page shows a message instead if the booking is not this user's.
     navigate(`/bookings/${encodeURIComponent(item.bookingId)}`)
   }
 
@@ -157,8 +148,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        // Placed against the header: full width on phones, a compact panel from sm up.
-        <section
+        <section>
           aria-label="Notifications"
           className="card absolute inset-x-2 top-full mt-2 overflow-hidden shadow-2xl sm:right-4 sm:left-auto sm:w-96 lg:right-8"
         >

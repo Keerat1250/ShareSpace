@@ -1,17 +1,11 @@
-/**
- * Owner's view of one resource's stock.
- * The backend takes units out of availableQuantity as soon as they are requested,
- * but the owner still has the pending ones, so they are added back here.
- */
 export default function InventoryStats({ resource, bookings }) {
-  // Adds up units (not booking records) of this resource with the given status.
   const unitsWithStatus = (status) =>
     bookings
       .filter((b) => b.resourceId === resource.resourceId && b.status === status)
       .reduce((sum, b) => sum + b.quantity, 0)
 
   const pending = unitsWithStatus('PENDING')
-  const borrowed = unitsWithStatus('APPROVED') // a returned booking is RETURNED, not APPROVED
+  const borrowed = unitsWithStatus('APPROVED')
   const physicallyAvailable = resource.availableQuantity + pending
 
   const metrics = [
@@ -22,7 +16,6 @@ export default function InventoryStats({ resource, bookings }) {
   ]
 
   return (
-    // Four in a row when the card is wide enough, otherwise two by two.
     <div className="@container">
       <dl className="grid grid-cols-2 gap-2 @sm:grid-cols-4">
         {metrics.map(([label, value, tone]) => (

@@ -1,6 +1,3 @@
-// Photos are stored in public/products, all 800x600. Keep this list and
-// public/products/CREDITS.md in step: most licences require the credit.
-// They are examples of what students can borrow, not the exact items in stock.
 export const PRODUCTS = [
   {
     name: 'Laptop',
@@ -105,7 +102,6 @@ export const PRODUCTS = [
 
 const photo = (file) => `/products/${file}.jpg`
 
-// Which photo suits a listing. The name is checked first, then the category.
 const BY_NAME = [
   [/laptop|notebook computer/i, photo('laptop')],
   [/camera|dslr/i, photo('camera')],
@@ -118,7 +114,6 @@ const BY_NAME = [
   [/study room|discussion room/i, photo('study-room')],
 ]
 
-// Only categories where one photo fairly shows any item in it.
 const BY_CATEGORY = {
   LAPTOPS: photo('laptop'),
   CAMERAS: photo('camera'),
@@ -126,10 +121,8 @@ const BY_CATEGORY = {
   BOOKS: photo('books'),
 }
 
-// An accessory must not borrow the photo of the thing it belongs to.
 const ACCESSORY = /stand|bag|case|tripod|charger|cable|lens|screen|bulb/i
 
-/** Returns a photo address, or null when we have no picture that shows this item. */
 export function photoFor({ name, category }) {
   if (ACCESSORY.test(name)) return null
   const match = BY_NAME.find(([pattern]) => pattern.test(name))

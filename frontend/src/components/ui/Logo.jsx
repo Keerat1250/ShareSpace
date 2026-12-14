@@ -1,11 +1,6 @@
 import { Link } from 'react-router-dom'
 import { BUTTERFLY, SINCE } from './logoPaths.js'
 
-// The official ShareSpace logo. The artwork is brown, so it always sits on ivory.
-// The name is real text, so it is always spelled and capitalised the same way.
-// public/favicon.svg shows the same butterfly on the same ivory tile.
-
-/** One traced part of the logo, drawn in the current text colour. `bold` firms up thin lines. */
 function Art({ part, className, bold = 0 }) {
   return (
     <svg viewBox={part.viewBox} className={className} fill="currentColor" aria-hidden="true">
