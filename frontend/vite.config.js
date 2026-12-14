@@ -8,7 +8,6 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    // Requests to /api go to the Javalin server, so no CORS setup is needed.
     proxy: {
       '/api': 'http://127.0.0.1:7070',
     },
