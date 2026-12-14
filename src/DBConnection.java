@@ -7,7 +7,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-
 public class DBConnection {
     private static final String CONFIG_FILE = "database.properties";
 
@@ -23,51 +22,47 @@ public class DBConnection {
     }
 
     public static void loadConfiguration() {
-    Properties props = new Properties();
+        Properties props = new Properties();
 
-    dbUrl = "";
-    dbUser = "";
-    dbPassword = "";
-    dbDriver = "";
-    lastError = null;
-    propertiesConfigured = false;
+        dbUrl = "";
+        dbUser = "";
+        dbPassword = "";
+        dbDriver = "";
+        lastError = null;
+        propertiesConfigured = false;
 
-    File file = new File(CONFIG_FILE);
+        File file = new File(CONFIG_FILE);
+        if (!file.exists()) {
+            File parent = new File("..", CONFIG_FILE);
+            if (parent.exists()) {
+                file = parent;
+            } else {
+                lastError = "Configuration file 'database.properties' not found. "
+                        + "Checked current and parent folders.";
+                return;
+            }
+        }
 
-    if (!file.exists()) {
-
-        File parent = new File("..", CONFIG_FILE);
-
-        if (parent.exists()) {
-            file = parent;
-        } else {
-            lastError = "Configuration file 'database.properties' not found. "
-                    + "Checked current and parent folders.";
+        try (InputStream in = new FileInputStream(file)) {
+            props.load(in);
+        } catch (IOException e) {
+            lastError = "Failed to read database.properties: " + e.getMessage();
             return;
         }
+
+        dbUrl = props.getProperty("db.url", "").trim();
+        dbUser = props.getProperty("db.user", "").trim();
+        dbPassword = props.getProperty("db.password", "").trim();
+        dbDriver = props.getProperty("db.driver", "").trim();
+
+        if (dbUrl.isEmpty() || dbUser.isEmpty()
+                || dbPassword.isEmpty() || dbDriver.isEmpty()) {
+            lastError = "Missing database settings in database.properties.";
+            return;
+        }
+
+        propertiesConfigured = true;
     }
-
-    try (InputStream in = new FileInputStream(file)) {
-        props.load(in);
-    } catch (IOException e) {
-        lastError = "Failed to read database.properties: " + e.getMessage();
-        return;
-    }
-
-    dbUrl = props.getProperty("db.url", "").trim();
-    dbUser = props.getProperty("db.user", "").trim();
-    dbPassword = props.getProperty("db.password", "").trim();
-    dbDriver = props.getProperty("db.driver", "").trim();
-
-    if (dbUrl.isEmpty() || dbUser.isEmpty()
-            || dbPassword.isEmpty() || dbDriver.isEmpty()) {
-
-        lastError = "Missing database settings in database.properties.";
-        return;
-    }
-
-    propertiesConfigured = true;
-}
     public static Connection getConnection() throws SQLException {
         loadConfiguration();
         if (!propertiesConfigured) {
