@@ -1,8 +1,6 @@
 import axios from 'axios'
 import { ApiError } from './ApiError.js'
 
-// Same address as the page: Vite forwards /api to the Java server (see vite.config.js).
-// The login cookie is therefore sent automatically.
 const http = axios.create({ baseURL: '/api', timeout: 20_000 })
 
 let sessionExpired = () => {}
@@ -14,7 +12,6 @@ export function onSessionExpired(handler) {
 
 function toApiError(error) {
   const status = error.response?.status ?? 0
-  // Our API always explains a failure as { error: "..." }.
   const message = error.response?.data?.error
   if (status === 401 && !error.config.url.startsWith('/auth/')) sessionExpired()
   return new ApiError(

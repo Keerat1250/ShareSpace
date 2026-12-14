@@ -1,4 +1,3 @@
-// The only file the UI imports data from. Each function is one call to the Java API.
 import http from './client.js'
 
 export { ApiError } from './ApiError.js'
@@ -14,14 +13,12 @@ export const authApi = {
       throw error
     }),
   login: (credentials) => http.post('/auth/login', credentials),
-  // An empty object makes the request JSON, which the API requires for every change.
   logout: () => http.post('/auth/logout', {}),
   registerStudent: (data) => http.post('/auth/register/student', data),
   registerOwner: (data) => http.post('/auth/register/owner', data),
   updateProfile: (changes) => http.patch('/me', changes),
 }
 
-// Only the admin can use these. The server checks every one of them.
 export const adminApi = {
   users: () => http.get('/admin/users'),
   bookings: () => http.get('/admin/bookings'),
@@ -31,7 +28,6 @@ export const adminApi = {
 export const resourceApi = {
   list: ({ search, category, availableOnly, sort } = {}) =>
     http.get('/resources', {
-      // Empty filters are left out of the address.
       params: {
         search: search || undefined,
         category: category || undefined,
