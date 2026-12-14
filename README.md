@@ -1,3 +1,4 @@
+Improve ShareSpace project documentation
 # ShareSpace
 
 A college resource sharing system. Students request equipment such as laptops, cameras
