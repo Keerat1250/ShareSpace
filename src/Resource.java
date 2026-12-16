@@ -28,6 +28,7 @@ public class Resource implements Eligible, Comparable<Resource> {
     private String location;
     private double pricePerDay;
     private LocalDateTime createdAt;
+    private String imageFilename; // null when the owner added no photo
 
     public Resource(String resourceId, String name, Category category, String description,
                     String ownerId, String ownerName, int totalQuantity, int availableQuantity,
@@ -56,6 +57,7 @@ public class Resource implements Eligible, Comparable<Resource> {
     public String getLocation() { return location; }
     public double getPricePerDay() { return pricePerDay; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getImageFilename() { return imageFilename; }
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
@@ -139,6 +141,14 @@ public class Resource implements Eligible, Comparable<Resource> {
                                        String ownerId, int totalQuantity,
                                        String location, double pricePerDay)
             throws InvalidResourceException {
+        return addResource(name, category, description, ownerId, totalQuantity, location, pricePerDay, null);
+    }
+
+    /** imageFilename names a photo that is already stored, or is null for no photo. */
+    public static Resource addResource(String name, Category category, String description,
+                                       String ownerId, int totalQuantity,
+                                       String location, double pricePerDay, String imageFilename)
+            throws InvalidResourceException {
         if (name == null || name.trim().isEmpty()) {
             throw new InvalidResourceException("Resource name cannot be empty.");
         }
@@ -154,8 +164,8 @@ public class Resource implements Eligible, Comparable<Resource> {
 
         String cleanOwnerId = ownerId.trim();
         String insertSql = "INSERT INTO resources (resource_id, name, category, description, owner_id, " +
-                "total_quantity, available_quantity, location, price_per_day) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "total_quantity, available_quantity, location, price_per_day, image_filename) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         Connection conn = null;
         try {
@@ -166,6 +176,7 @@ public class Resource implements Eligible, Comparable<Resource> {
             String newId = generateNextId(conn);
             Resource res = new Resource(newId, name, category, description, cleanOwnerId, authoritativeOwnerName,
                     totalQuantity, totalQuantity, location, pricePerDay);
+            res.imageFilename = imageFilename;
 
             try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
                 ps.setString(1, res.getResourceId());
@@ -177,6 +188,7 @@ public class Resource implements Eligible, Comparable<Resource> {
                 ps.setInt(7, res.getAvailableQuantity());
                 ps.setString(8, res.getLocation());
                 ps.setDouble(9, res.getPricePerDay());
+                ps.setString(10, res.getImageFilename());
                 ps.executeUpdate();
             }
 
@@ -451,6 +463,7 @@ public class Resource implements Eligible, Comparable<Resource> {
         );
         Timestamp ts = rs.getTimestamp("created_at");
         if (ts != null) r.setCreatedAt(ts.toLocalDateTime());
+        r.imageFilename = rs.getString("image_filename");
         return r;
     }
 

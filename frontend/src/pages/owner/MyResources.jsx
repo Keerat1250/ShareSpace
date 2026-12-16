@@ -16,6 +16,7 @@ const loadInventory = () => Promise.all([resourceApi.mine(), bookingApi.forOwner
 
 function ResourceRow({ resource, bookings, onAction }) {
   const { label, icon: Icon, tone } = CATEGORIES[resource.category] ?? CATEGORIES.OTHER
+  const [imageFailed, setImageFailed] = useState(false)
 
   return (
     <motion.li
@@ -25,9 +26,18 @@ function ResourceRow({ resource, bookings, onAction }) {
       className="card p-5"
     >
       <div className="flex gap-4">
-        <div className={`grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${tone}`}>
-          <Icon className="text-white" aria-hidden="true" />
-        </div>
+        {resource.imageUrl && !imageFailed ? (
+          <img
+            src={resource.imageUrl}
+            alt=""
+            onError={() => setImageFailed(true)}
+            className="size-14 shrink-0 rounded-2xl object-cover"
+          />
+        ) : (
+          <div className={`grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${tone}`}>
+            <Icon className="text-white" aria-hidden="true" />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-brand-300 text-xs font-semibold uppercase">
             {label} · {resource.resourceId}

@@ -21,7 +21,8 @@ public final class Views {
 
     public record ResourceView(String resourceId, String name, String category, String description,
                                String ownerId, String ownerName, int totalQuantity,
-                               int availableQuantity, String location, double pricePerDay) {
+                               int availableQuantity, String location, double pricePerDay,
+                               String imageUrl) {
     }
 
     public record BookingView(String bookingId, String studentId, String studentName,
@@ -96,7 +97,8 @@ public final class Views {
     public static ResourceView resource(Resource r) {
         return new ResourceView(r.getResourceId(), r.getName(), r.getCategory().name(),
                 r.getDescription(), r.getOwnerId(), r.getOwnerName(), r.getTotalQuantity(),
-                r.getAvailableQuantity(), r.getLocation(), r.getPricePerDay());
+                r.getAvailableQuantity(), r.getLocation(), r.getPricePerDay(),
+                ImageStore.urlFor(r.getImageFilename()));
     }
 
     public static List<ResourceView> resources(List<Resource> list) {

@@ -18,8 +18,12 @@ public class Input {
     }
 
     public static Input of(Context ctx) {
+        return parse(ctx.body());
+    }
+
+    public static Input parse(String json) {
         try {
-            JsonNode node = MAPPER.readTree(ctx.body());
+            JsonNode node = MAPPER.readTree(json);
             if (node == null || !node.isObject()) {
                 throw new ApiException(400, "Request body must be a JSON object.");
             }

@@ -1,4 +1,6 @@
 import io.javalin.http.Context;
+import io.javalin.http.UploadedFile;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -56,18 +58,36 @@ public final class ResourceRoutes {
         ctx.json(Views.resources(Resource.findByOwner(owner.getUserId())));
     }
 
-    public static void create(Context ctx) throws SQLException, InvalidResourceException {
+    /** Takes plain JSON, or a form with the same JSON as "details" and a photo as "image". */
+    public static void create(Context ctx) throws SQLException, InvalidResourceException, IOException {
         Owner owner = Auth.requireOwner(ctx);
-        Input in = Input.of(ctx);
+        Input in;
+        UploadedFile image = null;
+        if (ctx.isMultipartFormData()) {
+            String details = ctx.formParam("details");
+            in = Input.parse(details == null ? "" : details);
+            image = ctx.uploadedFile("image");
+        } else {
+            in = Input.of(ctx);
+        }
+
+        // Check every detail before the photo is written to disk.
         Resource.Category category = parseCategory(in.text("category", "Category", 50));
-        Resource created = Resource.addResource(
-                in.text("name", "Resource name", 150),
-                category,
-                in.text("description", "Description", 2000),
-                owner.getUserId(),
-                in.wholeNumber("totalQuantity", "Total quantity", 1, 500),
-                in.text("location", "Location", 150),
-                in.amount("pricePerDay", "Daily fee", 50000));
+        String name = in.text("name", "Resource name", 150);
+        String description = in.text("description", "Description", 2000);
+        int totalQuantity = in.wholeNumber("totalQuantity", "Total quantity", 1, 500);
+        String location = in.text("location", "Location", 150);
+        double pricePerDay = in.amount("pricePerDay", "Daily fee", 50000);
+
+        String imageFilename = image == null ? null : ImageStore.save(image);
+        Resource created;
+        try {
+            created = Resource.addResource(name, category, description, owner.getUserId(),
+                    totalQuantity, location, pricePerDay, imageFilename);
+        } catch (InvalidResourceException | RuntimeException e) {
+            ImageStore.delete(imageFilename); // no resource was added, so no photo is kept
+            throw e;
+        }
         ctx.status(201).json(Views.resource(created));
     }
 
@@ -92,6 +112,7 @@ public final class ResourceRoutes {
     public static void delete(Context ctx) throws SQLException, InvalidResourceException {
         Resource resource = ownedResource(ctx);
         Resource.deleteResource(resource.getResourceId());
+        ImageStore.delete(resource.getImageFilename());
         ctx.status(204);
     }
 

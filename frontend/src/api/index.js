@@ -42,7 +42,15 @@ export const resourceApi = {
   get: (id) => http.get(`/resources/${path(id)}`),
   eligibility: (id) => http.get(`/resources/${path(id)}/eligibility`),
   mine: () => http.get('/owner/resources'),
-  create: (data) => http.post('/resources', data),
+  /** `image` is an optional photo; without it this is an ordinary JSON request. */
+  create: ({ image, ...details }) => {
+    if (!image) return http.post('/resources', details)
+    const form = new FormData()
+    form.append('details', JSON.stringify(details))
+    form.append('image', image, 'image.jpg')
+    // The API accepts a form only with this header, which other websites cannot send.
+    return http.post('/resources', form, { headers: { 'X-ShareSpace-Upload': '1' } })
+  },
   updateDetails: (id, details) => http.patch(`/resources/${path(id)}`, details),
   updateQuantity: (id, totalQuantity) =>
     http.patch(`/resources/${path(id)}/quantity`, { totalQuantity }),
