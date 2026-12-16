@@ -1,7 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { BrowserRouter, useLocation } from 'react-router-dom'
-import PushSync from './components/notifications/PushSync.jsx'
 import ToastProvider from './components/ui/ToastProvider.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
@@ -29,7 +28,6 @@ export default function App() {
         <AuthProvider>
           <ToastProvider>
             <ScrollManager />
-            <PushSync />
             <AppRoutes />
           </ToastProvider>
         </AuthProvider>

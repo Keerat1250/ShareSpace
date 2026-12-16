@@ -10,8 +10,6 @@ The ShareSpace API layer provides endpoints for communication between the fronte
 |---|---|
 | ApiServer.java | Initializes the API server |
 | BookingRoutes.java | Handles booking-related operations |
-| NotificationRoutes.java | Handles notification-related requests |
-| PushService.java | Supports push notification functionality |
 
 ## API Responsibilities
 
@@ -19,11 +17,6 @@ The ShareSpace API layer provides endpoints for communication between the fronte
 - Process booking-related requests.
 - Connect API operations with booking functionality.
 - Support communication between the client and backend.
-
-### Notification Management
-- Handle notification-related requests.
-- Support notification history and delivery functionality.
-- Connect notification routes with the notification service.
 
 ## API Testing
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authApi, onSessionExpired } from '../api'
-import { disablePush } from '../utils/push.js'
 import { AuthContext } from './AuthContext.js'
 
 export default function AuthProvider({ children }) {
@@ -26,8 +25,6 @@ export default function AuthProvider({ children }) {
         return loggedIn
       },
       async logout() {
-        // While still signed in, stop this browser receiving the account's alerts.
-        await disablePush().catch(() => {})
         await authApi.logout()
         setUser(null)
       },

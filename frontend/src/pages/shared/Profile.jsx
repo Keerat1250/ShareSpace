@@ -1,7 +1,6 @@
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import Reveal from '../../components/motion/Reveal.jsx'
-import PushSettings from '../../components/notifications/PushSettings.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Field from '../../components/ui/Field.jsx'
 import { PageHeader } from '../../components/ui/states.jsx'
@@ -151,10 +150,6 @@ export default function Profile() {
       <PageHeader title="My profile" subtitle="Your account details and how to reach you." />
       <Reveal>
         <ProfileHeader user={user} />
-      </Reveal>
-
-      <Reveal delay={0.04} className="mt-6">
-        <PushSettings />
       </Reveal>
 
       <Reveal delay={0.08} className="mt-6">

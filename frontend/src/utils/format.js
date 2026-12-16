@@ -29,16 +29,6 @@ export function formatDate(value) {
   })
 }
 
-/** For a server date and time such as 2026-12-11T14:05:00. */
-export function formatDateTime(value) {
-  return new Date(value).toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
 export function formatMoney(amount) {
   return `₹${Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
 }

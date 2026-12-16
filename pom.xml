@@ -39,12 +39,6 @@
             <artifactId>mysql-connector-j</artifactId>
             <version>26.10.0</version>
         </dependency>
-        <!-- Web Push: signs (VAPID) and encrypts the notifications sent to browsers. -->
-        <dependency>
-            <groupId>com.zerodeplibs</groupId>
-            <artifactId>zerodep-web-push-java</artifactId>
-            <version>2.1.5</version>
-        </dependency>
     </dependencies>
 
     <build>

@@ -25,14 +25,12 @@ public class ApiServer {
      * DBConnection reloads its shared static settings on every call, so it is not
      * safe to use from several threads at once. Requests therefore take turns.
      */
-    static final Object BACKEND_LOCK = new Object(); // also used by PushService
+    private static final Object BACKEND_LOCK = new Object();
 
     public static void main(String[] args) {
         if (!DBConnection.testConnection()) {
             LOG.warn("MySQL connection failed: {}", DBConnection.getLastError());
         }
-        PushService.loadKeys();
-        PushService.startOverdueChecks();
         Javalin.create(ApiServer::configure).start();
     }
 
@@ -80,13 +78,6 @@ public class ApiServer {
         config.routes.get("/api/owner/bookings", inTurn(BookingRoutes::forOwner));
         config.routes.get("/api/owner/requests", inTurn(BookingRoutes::pendingForOwner));
         config.routes.get("/api/transactions", inTurn(BookingRoutes::transactions));
-
-        config.routes.get("/api/notifications", inTurn(NotificationRoutes::list));
-        config.routes.post("/api/notifications/read-all", inTurn(NotificationRoutes::markAllRead));
-        config.routes.post("/api/notifications/{id}/read", inTurn(NotificationRoutes::markRead));
-        config.routes.get("/api/push/public-key", inTurn(NotificationRoutes::publicKey));
-        config.routes.post("/api/push/subscribe", inTurn(NotificationRoutes::subscribe));
-        config.routes.post("/api/push/unsubscribe", inTurn(NotificationRoutes::unsubscribe));
 
         // Each of these checks for the admin on the server. The admin only reads.
         config.routes.get("/api/admin/users", inTurn(AdminRoutes::users));
