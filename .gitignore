@@ -4,6 +4,9 @@ bin/
 *.class
 target/
 
+# Photos uploaded by owners
+/uploads/
+
 # IDE settings
 .vscode/
 .idea/

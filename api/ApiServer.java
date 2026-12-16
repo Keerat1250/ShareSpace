@@ -1,5 +1,6 @@
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
+import io.javalin.config.SizeUnit;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.http.HandlerType;
@@ -20,6 +21,7 @@ import org.slf4j.LoggerFactory;
 public class ApiServer {
     private static final Logger LOG = LoggerFactory.getLogger(ApiServer.class);
     private static final int PORT = 7070;
+    private static final int MAX_UPLOAD_BYTES = ImageStore.MAX_BYTES + 64 * 1024;
 
     /**
      * DBConnection reloads its shared static settings on every call, so it is not
@@ -37,6 +39,11 @@ public class ApiServer {
     private static void configure(JavalinConfig config) {
         config.jetty.host = "127.0.0.1"; // this computer only
         config.jetty.port = PORT;
+
+        // Room for the largest photo plus the details sent with it.
+        config.jetty.multipartConfig.maxFileSize(MAX_UPLOAD_BYTES, SizeUnit.BYTES);
+        config.jetty.multipartConfig.maxTotalRequestSize(MAX_UPLOAD_BYTES, SizeUnit.BYTES);
+        config.jetty.multipartConfig.maxInMemoryFileSize(MAX_UPLOAD_BYTES, SizeUnit.BYTES);
 
         // Login cookie: hidden from scripts and not sent by other websites.
         config.jetty.modifyServletContextHandler(handler -> {
@@ -59,6 +66,7 @@ public class ApiServer {
         config.routes.get("/api/resources", inTurn(ResourceRoutes::list));
         config.routes.get("/api/resources/{id}", inTurn(ResourceRoutes::get));
         config.routes.get("/api/resources/{id}/eligibility", inTurn(ResourceRoutes::eligibility));
+        config.routes.get("/api/resource-images/{filename}", ImageStore::serve);
 
         config.routes.get("/api/owner/resources", inTurn(ResourceRoutes::mine));
         config.routes.post("/api/resources", inTurn(ResourceRoutes::create));
@@ -96,14 +104,33 @@ public class ApiServer {
     /**
      * Changes must be sent as JSON. Other websites cannot do that without the
      * browser first asking this server for permission, which it never gives.
+     * Adding a resource may also be a form with a photo. Its extra header gives
+     * the same protection.
      */
     private static void requireJson(Context ctx) {
         if (ctx.method() == HandlerType.POST || ctx.method() == HandlerType.PATCH) {
             String type = ctx.contentType();
+            if (ctx.isMultipartFormData() && ctx.method() == HandlerType.POST
+                    && ctx.path().equals("/api/resources") && ctx.header("X-ShareSpace-Upload") != null) {
+                readUpload(ctx);
+                return;
+            }
             if (type == null || !type.toLowerCase().startsWith("application/json")) {
                 throw new ApiException(415, "Send the request as application/json.");
             }
             ctx.body(); // read it now so a slow upload does not hold up other requests
+        }
+    }
+
+    /** Like ctx.body() above: receives the whole form before the request takes its turn. */
+    private static void readUpload(Context ctx) {
+        if (ctx.req().getContentLengthLong() > MAX_UPLOAD_BYTES) {
+            throw new ApiException(413, ImageStore.TOO_LARGE);
+        }
+        try {
+            ctx.uploadedFile("image");
+        } catch (Exception e) {
+            throw new ApiException(400, "The upload could not be read.");
         }
     }
 

@@ -92,6 +92,10 @@ calls the same backend methods the console menus use.
    db.driver=com.mysql.cj.jdbc.Driver
    ```
 
+A database created before resource photos were added needs `sql/add_resource_image.sql` once.
+It only adds a column, so existing data is kept. Uploaded photos are saved in
+`uploads/resources`, which git ignores.
+
 `database.properties` is ignored by git. Run the programs from the project folder so the
 file is found.
 
@@ -233,5 +237,5 @@ This is a college project meant to run on one computer.
 - Stock updates in `Resource.updateQuantity` are not in a transaction.
 - Availability is a simple count: it does not consider booking dates, and pending requests
   do not expire.
-- Not supported: password change or reset, renaming a resource, images, notifications,
-  ratings, rejection reasons and late fees.
+- Not supported: password change or reset, renaming a resource, changing a resource's photo,
+  notifications, ratings, rejection reasons and late fees.

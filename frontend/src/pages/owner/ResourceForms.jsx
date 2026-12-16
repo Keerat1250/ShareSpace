@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { resourceApi } from '../../api'
 import { CATEGORIES } from '../../components/resources/categories.js'
+import ImagePicker from '../../components/resources/ImagePicker.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Field from '../../components/ui/Field.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import { useToast } from '../../components/ui/toast.js'
+import { prepareImage } from '../../utils/image.js'
 
 /** Shared modal form: tracks values, submits, and reports the result. */
 function FormModal({ title, initial, submitLabel, success, save, onSaved, onClose, children }) {
@@ -72,12 +74,14 @@ export function AddResourceForm(props) {
         location: '',
         totalQuantity: '1',
         pricePerDay: '0',
+        image: null,
       }}
-      save={(v) =>
+      save={async (v) =>
         resourceApi.create({
           ...v,
           totalQuantity: toNumber(v.totalQuantity),
           pricePerDay: toNumber(v.pricePerDay),
+          image: v.image && (await prepareImage(v.image)),
         })
       }
     >
@@ -105,6 +109,10 @@ export function AddResourceForm(props) {
               {...field('pricePerDay')}
             />
           </div>
+          <ImagePicker
+            label="Image"
+            onChange={(file) => field('image').onChange({ target: { value: file } })}
+          />
         </>
       )}
     </FormModal>

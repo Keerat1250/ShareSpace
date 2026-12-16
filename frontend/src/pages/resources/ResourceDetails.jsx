@@ -115,7 +115,7 @@ export default function ResourceDetails({ backPath }) {
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,32rem)_1fr]">
         <div className="self-start">
           <ProductPhoto resource={resource} className="rounded-2xl" />
-          {photoFor(resource) && (
+          {!resource.imageUrl && photoFor(resource) && (
             <p className="mt-2 text-xs text-slate-400">
               Representative photo. The item you receive may be a different model.
             </p>

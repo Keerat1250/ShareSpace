@@ -37,6 +37,7 @@ CREATE TABLE resources (
     location VARCHAR(150) NOT NULL,
     price_per_day DECIMAL(8, 2) NOT NULL DEFAULT 0.00,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    image_filename VARCHAR(100) NULL,
     FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_total_quantity CHECK (total_quantity >= 0),
     CONSTRAINT chk_available_quantity CHECK (available_quantity >= 0 AND available_quantity <= total_quantity),
