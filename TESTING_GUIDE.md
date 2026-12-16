@@ -12,7 +12,6 @@ Testing helps verify that the ShareSpace application behaves correctly and relia
 | Registration | Check required fields and duplicate email handling |
 | Resource Management | Verify resource creation and updates |
 | Booking Management | Test booking requests, approvals and cancellations |
-| Notifications | Verify notification-related operations |
 | Database | Check whether changes are correctly stored |
 
 ## Negative Testing

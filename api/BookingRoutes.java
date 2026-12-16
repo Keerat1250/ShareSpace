@@ -24,10 +24,7 @@ public final class BookingRoutes {
                 in.wholeNumber("quantity", "Quantity", 1, 500),
                 in.text("purpose", "Purpose", 1000));
 
-        Booking saved = Booking.findById(booking.getBookingId());
-        ctx.status(201).json(Views.booking(saved));
-        PushService.notifyUser(saved.getOwnerId(), saved.getBookingId(), Notification.Type.REQUESTED,
-                saved.getStudentName() + " requested " + saved.getResourceName() + ".");
+        ctx.status(201).json(Views.booking(Booking.findById(booking.getBookingId())));
     }
 
     public static void mine(Context ctx) throws SQLException {
@@ -62,17 +59,13 @@ public final class BookingRoutes {
     public static void approve(Context ctx) throws SQLException, BookingException {
         Owner owner = Auth.requireOwner(ctx);
         Booking.approveBooking(ctx.pathParam("id"), owner.getUserId());
-        Booking booking = sendBooking(ctx);
-        PushService.notifyUser(booking.getStudentId(), booking.getBookingId(), Notification.Type.APPROVED,
-                "Your request for " + booking.getResourceName() + " was approved.");
+        sendBooking(ctx);
     }
 
     public static void reject(Context ctx) throws SQLException, BookingException {
         Owner owner = Auth.requireOwner(ctx);
         Booking.rejectBooking(ctx.pathParam("id"), owner.getUserId());
-        Booking booking = sendBooking(ctx);
-        PushService.notifyUser(booking.getStudentId(), booking.getBookingId(), Notification.Type.REJECTED,
-                "Your request for " + booking.getResourceName() + " was rejected.");
+        sendBooking(ctx);
     }
 
     public static void recordPayment(Context ctx) throws SQLException, BookingException {
@@ -97,8 +90,6 @@ public final class BookingRoutes {
         }
         Booking.returnBooking(booking.getBookingId(), booking.getStudentId());
         sendBooking(ctx);
-        PushService.notifyUser(booking.getStudentId(), booking.getBookingId(), Notification.Type.RETURNED,
-                booking.getOwnerName() + " confirmed the return of " + booking.getResourceName() + ".");
     }
 
     // ----- Either role -----
@@ -125,11 +116,8 @@ public final class BookingRoutes {
 
     // ----- Helpers -----
 
-    /** Replies with the booking as it is now, and returns it. */
-    private static Booking sendBooking(Context ctx) throws SQLException {
-        Booking booking = Booking.findById(ctx.pathParam("id"));
-        ctx.json(Views.booking(booking));
-        return booking;
+    private static void sendBooking(Context ctx) throws SQLException {
+        ctx.json(Views.booking(Booking.findById(ctx.pathParam("id"))));
     }
 
     private static LocalDate parseDate(String value) {

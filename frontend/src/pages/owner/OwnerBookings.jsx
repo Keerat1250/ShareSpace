@@ -1,6 +1,5 @@
 import { Info } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { bookingApi, paymentApi } from '../../api'
 import BookingCard from '../../components/bookings/BookingCard.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -79,9 +78,7 @@ function ReturnModal({ booking, onDone, onClose }) {
 
 export default function OwnerBookings() {
   const { data: bookings, error, reload } = useAsync(bookingApi.forOwner)
-  const [params] = useSearchParams()
-  // A booking opened from a notification may already be returned, so show everything.
-  const [tab, setTab] = useState(params.has('booking') ? 'ALL' : 'OUTSTANDING')
+  const [tab, setTab] = useState('OUTSTANDING')
   const [paying, setPaying] = useState(null)
   const [returning, setReturning] = useState(null)
   const shown = bookings && filters[tab](bookings)

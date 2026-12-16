@@ -53,7 +53,6 @@ const bookingAction = (id, action) => http.post(`/bookings/${path(id)}/${action}
 
 export const bookingApi = {
   mine: () => http.get('/bookings/mine'),
-  get: (id) => http.get(`/bookings/${path(id)}`),
   create: (request) => http.post('/bookings', request),
   cancel: (id) => bookingAction(id, 'cancel'),
   returnItem: (id) => bookingAction(id, 'return'),
@@ -61,18 +60,6 @@ export const bookingApi = {
   approve: (id) => bookingAction(id, 'approve'),
   reject: (id) => bookingAction(id, 'reject'),
   confirmReturn: (id) => bookingAction(id, 'confirm-return'),
-}
-
-export const notificationApi = {
-  list: () => http.get('/notifications'),
-  markRead: (id) => http.post(`/notifications/${path(id)}/read`, {}),
-  markAllRead: () => http.post('/notifications/read-all', {}),
-}
-
-export const pushApi = {
-  publicKey: () => http.get('/push/public-key'),
-  subscribe: (subscription) => http.post('/push/subscribe', subscription),
-  unsubscribe: (endpoint) => http.post('/push/unsubscribe', { endpoint }),
 }
 
 export const paymentApi = {
