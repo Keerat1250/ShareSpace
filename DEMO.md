@@ -61,10 +61,14 @@ Optional: send the same request again to show the backend refusing a duplicate.
   because the amount does not match. Open **Record payment** again and enter `100`.
 - Open **Payments** and show the transaction.
 
-## 6. Student returns it (1 min)
+## 6. Student hands it back, owner confirms (1 min)
 
-Student window: **My bookings → Return item**. Show the stock back at 2 and the payment
-in the student's history.
+The student gives the item back to the owner in person, offline. Show that **My bookings**
+in the student window has no return button: students cannot mark an item returned.
+
+Owner window: **Bookings & returns → Confirm return**, only after checking the item is back.
+The booking changes to `RETURNED`. Show the stock back at 2, then refresh the student window
+to show the returned booking and the payment in the student's history.
 
 Say this plainly if asked: record the cash **before** the return, because the backend
 only accepts payment for approved bookings.
@@ -137,7 +141,7 @@ is not connected to the menus or the API, so do not present it as part of the bo
 flow.
 
 **What would you add next?**
-Secure password hashing, date-aware availability, owner-confirmed returns, late fees and
+Secure password hashing, date-aware availability, late fees and
 notifications.
 
 ## If something goes wrong

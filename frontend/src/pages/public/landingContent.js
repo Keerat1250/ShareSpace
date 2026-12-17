@@ -39,9 +39,9 @@ export const steps = [
   },
   {
     icon: Undo2,
-    who: 'Student',
+    who: 'Student returns, owner confirms',
     title: 'Return it',
-    text: 'Mark the item returned and it becomes available for the next student.',
+    text: 'Hand the item back offline. The owner confirms the return and it becomes available again.',
     status: 'Returned',
   },
 ]
@@ -65,7 +65,7 @@ export const roles = [
     points: [
       'Browse and search resources',
       'Request bookings and track their status',
-      'Cancel pending requests and return items',
+      'Cancel pending requests',
       'View your cash payment history',
     ],
     cta: 'Register as a student',

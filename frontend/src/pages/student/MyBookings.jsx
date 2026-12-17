@@ -18,12 +18,6 @@ const ACTIONS = {
     done: 'Request cancelled.',
     run: bookingApi.cancel,
   },
-  return: {
-    title: 'Return this item?',
-    button: 'Mark as returned',
-    done: 'Item marked as returned.',
-    run: bookingApi.returnItem,
-  },
 }
 
 export default function MyBookings() {
@@ -36,11 +30,6 @@ export default function MyBookings() {
 
   const shown = bookings?.filter((b) => tab === 'ALL' || b.status === tab)
   const action = pending && ACTIONS[pending.type]
-  // The backend cannot record payment after a return, so warn first.
-  const unpaidReturn =
-    pending?.type === 'return' &&
-    pending.booking.paymentStatus === 'UNPAID' &&
-    pending.booking.bookingAmount > 0
 
   async function confirm() {
     setWorking(true)
@@ -59,7 +48,7 @@ export default function MyBookings() {
 
   return (
     <>
-      <PageHeader title="My bookings" subtitle="Track requests, cancel pending ones and return items." />
+      <PageHeader title="My bookings" subtitle="Track requests and cancel pending ones." />
 
       <Tabs
         options={TABS.map((value) => [value, value[0] + value.slice(1).toLowerCase()])}
@@ -90,15 +79,6 @@ export default function MyBookings() {
                   Cancel request
                 </Button>
               )}
-              {booking.status === 'APPROVED' && (
-                <Button
-                 
-                  size="sm"
-                  onClick={() => setPending({ type: 'return', booking })}
-                >
-                  Return item
-                </Button>
-              )}
             </BookingCard>
           ))}
         </div>
@@ -109,12 +89,6 @@ export default function MyBookings() {
           <p className="mt-3 text-sm text-slate-300">
             {pending.booking.resourceName} ({pending.booking.bookingId})
           </p>
-          {unpaidReturn && (
-            <p className="mt-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
-              This booking is still unpaid. Pay the owner and ask them to record it before you return
-              the item. A payment cannot be recorded afterwards.
-            </p>
-          )}
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="outline" size="sm" onClick={() => setPending(null)}>
               Not now

@@ -29,7 +29,8 @@ For setup and run commands see [README.md](README.md). For the live demo see
 
 ShareSpace lets college **students** borrow equipment that **owners** list. A student sends
 a booking request, the owner approves or rejects it, cash is paid offline and recorded by
-the owner, and the student returns the item.
+the owner, and the student hands the item back offline. The owner then confirms the return on
+the website.
 
 It began as a Java console application (Core Java, OOP, JDBC, MySQL). We added a React web
 frontend and a small Javalin REST API. The backend classes in `src/` were not changed to do
@@ -607,8 +608,9 @@ So an ID cannot change the shape of the URL.
 | `PATCH /api/resources/{id}`, `/{id}/quantity`, `DELETE /{id}` | that owner | `updateDetails`, `updateQuantity`, `delete` |
 | `POST /api/bookings`, `GET /api/bookings/mine` | student | `BookingRoutes.create`, `mine` |
 | `GET /api/bookings/{id}` | its student or owner | `get` |
-| `POST /api/bookings/{id}/cancel`, `/return` | that student | `cancel`, `returnItem` |
+| `POST /api/bookings/{id}/cancel` | that student | `cancel` |
 | `POST /api/bookings/{id}/approve`, `/reject`, `/payment` | that owner | `approve`, `reject`, `recordPayment` |
+| `POST /api/bookings/{id}/confirm-return`, `/return` | that owner | `confirmReturn` |
 | `GET /api/owner/bookings`, `/owner/requests` | owner | `forOwner`, `pendingForOwner` |
 | `GET /api/transactions` | logged in | `transactions` |
 
@@ -1161,12 +1163,13 @@ between the web and a console running at the same time.
   `returnBooking`, `restoreReservedQuantity`.
 - `api/BookingRoutes.java`.
 - `frontend/src/pages/resources/BookingForm.jsx`, `pages/student/MyBookings.jsx`,
-  `pages/owner/Requests.jsx`, `components/bookings/BookingCard.jsx`.
+  `pages/owner/Requests.jsx`, `pages/owner/OwnerBookings.jsx`,
+  `components/bookings/BookingCard.jsx`.
 
 ### In simple words
 
 ```text
-                 approve (owner)            return (student)
+                 approve (owner)         confirm return (owner)
    PENDING  ---------------------> APPROVED -----------------> RETURNED
       |
       |-- reject (owner) --------> REJECTED
@@ -1247,8 +1250,11 @@ Eligibility (`src/Resource.java`):
 
 **Return**
 
-1. Find the student's own booking and check it is `APPROVED`.
-2. Set `RETURNED`, restore stock, decrease the active count, commit.
+1. The student hands the item back to the owner offline. Students cannot mark it returned.
+2. The owner checks the item and clicks **Bookings & returns → Confirm return**.
+3. The API checks the user is an owner (students get 403) and that the booking is theirs.
+4. Lock the owner's booking and check it is `APPROVED`.
+5. Set `RETURNED`, restore stock, decrease the student's active count, commit.
 
 ### Viva questions
 
@@ -1268,7 +1274,9 @@ A student may have several pending requests. The limit counts approved bookings.
 It can be altered. The server uses the database price.
 
 **Q. Who can mark an item returned?**
-Only the student. Owner confirmation would be a good improvement.
+Only the owner of that resource, through the website. The student hands the item back offline;
+once the owner confirms it, the booking becomes `RETURNED`. Hiding the button is not the
+protection: the server refuses a student's request with 403.
 
 **Q. Does availability consider dates?**
 No. It is a simple count; a booking for next month reduces stock now. There are no late
@@ -1347,7 +1355,7 @@ Otherwise a failure between them could leave a payment recorded but the booking 
 
 **Q. Can payment be recorded after return?**
 No. Only `APPROVED` bookings. This is a known gap: an unpaid item can be returned and then
-never recorded. The student sees a warning before returning.
+never recorded. The owner sees a warning before confirming the return.
 
 **Q. Is splitting text with a regular expression a good design?**
 No, it is fragile: changing the text format would break it. Returning objects would be
@@ -1490,7 +1498,7 @@ message could change the status.
 2. Add HTTPS and a `Secure` cookie, and limit login attempts.
 3. Load database settings once and use a connection pool.
 4. Make availability depend on dates and expire old pending requests.
-5. Let owners confirm returns and record late fees.
+5. Let owners record late fees.
 6. Use `BigDecimal` for money and add automated tests.
 
 ### Tips

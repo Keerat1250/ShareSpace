@@ -89,8 +89,8 @@ export default function OwnerBookings() {
 
       <p className="mb-5 flex gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm text-sky-200">
         <Info className="size-5 shrink-0" aria-hidden="true" />
-        You or the student can confirm a return. Record the cash first, because it cannot be recorded
-        after a return.
+        Only you can confirm a return, once you have the item back. Record the cash first, because it
+        cannot be recorded after a return.
       </p>
 
       <Tabs options={TABS} value={tab} onChange={setTab} />

@@ -56,7 +56,7 @@ calls the same backend methods the console menus use.
 | Browse, search, filter and sort resources | Add resources; edit description, location, fee and stock |
 | Check eligibility and request a booking | Delete a resource that has never been booked |
 | Cancel a pending request | Approve or reject requests |
-| Return an approved item | See booking history and expected returns |
+| Hand the item back to the owner offline | See booking history and expected returns; confirm returns |
 | View payment history | Record cash payments and view them |
 
 ### Business rules
@@ -67,7 +67,8 @@ calls the same backend methods the console menus use.
 - Only one pending request per student per resource.
 - Cash can be recorded only for an approved booking, and the amount must match exactly.
   Once an item is returned, its payment can no longer be recorded.
-- Only the student can mark an item returned.
+- Students cannot mark an item returned. The student hands it back to the owner offline,
+  then the owner confirms the return on the website and the booking becomes `RETURNED`.
 - A resource with any booking history cannot be deleted.
 
 ## Requirements
@@ -211,8 +212,9 @@ All paths start with `/api`. Changes are sent as JSON. Errors look like
 | `DELETE /resources/{id}` | that owner | Delete |
 | `POST /bookings`, `GET /bookings/mine` | student | Request, list own |
 | `GET /bookings/{id}` | its student or owner | One booking |
-| `POST /bookings/{id}/cancel`, `/return` | that student | Cancel or return |
+| `POST /bookings/{id}/cancel` | that student | Cancel |
 | `POST /bookings/{id}/approve`, `/reject`, `/payment` | that owner | Decide or record cash |
+| `POST /bookings/{id}/confirm-return`, `/return` | that owner | Confirm the item is back (students get 403) |
 | `GET /owner/bookings`, `/owner/requests` | owner | History, pending requests |
 | `GET /transactions` | logged in | Own payment history |
 

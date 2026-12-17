@@ -523,20 +523,21 @@ public class Booking implements Comparable<Booking> {
         }
     }
 
-    public static void returnBooking(String bookingId, String studentId) throws BookingException {
+    /** Only the owner of the booked resource can mark a booking RETURNED. */
+    public static void returnBooking(String bookingId, String ownerId) throws BookingException {
         if (bookingId == null || bookingId.trim().isEmpty()) {
             throw new BookingException("Booking ID cannot be empty.");
         }
-        if (studentId == null || studentId.trim().isEmpty()) {
-            throw new BookingException("Student ID is required.");
+        if (ownerId == null || ownerId.trim().isEmpty()) {
+            throw new BookingException("Owner ID is required.");
         }
 
         String cleanBookingId = bookingId.trim();
-        String cleanStudentId = studentId.trim();
+        String cleanOwnerId = ownerId.trim();
 
-        String selectSql = "SELECT resource_id, status, reserved_quantity FROM bookings WHERE booking_id = ? AND student_id = ? FOR UPDATE";
+        String selectSql = "SELECT resource_id, student_id, status, reserved_quantity FROM bookings WHERE booking_id = ? AND owner_id = ? FOR UPDATE";
         String updBkgSql = "UPDATE bookings SET status = 'RETURNED', reserved_quantity = 0 " +
-                "WHERE booking_id = ? AND student_id = ? AND status = 'APPROVED'";
+                "WHERE booking_id = ? AND owner_id = ? AND status = 'APPROVED'";
         String decStuSql = "UPDATE users SET active_bookings_count = GREATEST(0, COALESCE(active_bookings_count, 0) - 1) WHERE user_id = ?";
 
         Connection conn = null;
@@ -546,10 +547,11 @@ public class Booking implements Comparable<Booking> {
             conn.setAutoCommit(false);
 
             String resourceId;
+            String studentId;
             int reservedQty;
             try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
                 ps.setString(1, cleanBookingId);
-                ps.setString(2, cleanStudentId);
+                ps.setString(2, cleanOwnerId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
                         throw new BookingException("Booking not found or does not belong to you.");
@@ -559,13 +561,14 @@ public class Booking implements Comparable<Booking> {
                         throw new BookingException("Only APPROVED bookings can be returned (current: " + status + ").");
                     }
                     resourceId = rs.getString("resource_id");
+                    studentId = rs.getString("student_id");
                     reservedQty = Math.max(0, rs.getInt("reserved_quantity"));
                 }
             }
 
             try (PreparedStatement psUpd = conn.prepareStatement(updBkgSql)) {
                 psUpd.setString(1, cleanBookingId);
-                psUpd.setString(2, cleanStudentId);
+                psUpd.setString(2, cleanOwnerId);
                 if (psUpd.executeUpdate() != 1) {
                     throw new BookingException("Only APPROVED bookings can be returned.");
                 }
@@ -574,7 +577,7 @@ public class Booking implements Comparable<Booking> {
             restoreReservedQuantity(conn, resourceId, reservedQty);
 
             try (PreparedStatement psDec = conn.prepareStatement(decStuSql)) {
-                psDec.setString(1, cleanStudentId);
+                psDec.setString(1, studentId);
                 psDec.executeUpdate();
             }
 
