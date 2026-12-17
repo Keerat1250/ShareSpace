@@ -168,11 +168,10 @@ public class Main {
             System.out.println("5. Request Resource Booking");
             System.out.println("6. View My Bookings & Status");
             System.out.println("7. Cancel Pending Booking");
-            System.out.println("8. Return Borrowed Resource");
-            System.out.println("9. View My Transaction History");
+            System.out.println("8. View My Transaction History");
             System.out.println("0. Logout");
 
-            int choice = readInt("Enter choice", 0, 9);
+            int choice = readInt("Enter choice", 0, 8);
             System.out.println();
 
             switch (choice) {
@@ -199,9 +198,6 @@ public class Main {
                     cancelStudentBooking(student);
                     break;
                 case 8:
-                    returnStudentBooking(student);
-                    break;
-                case 9:
                     viewStudentTransactions(student.getUserId());
                     break;
                 case 0:
@@ -385,17 +381,6 @@ public class Main {
         try {
             Booking.cancelBooking(bookingId, student.getUserId());
             System.out.println("  [SUCCESS] Booking cancelled and reserved availability restored.");
-        } catch (BookingException e) {
-            System.out.println("  [ERROR] " + e.getMessage());
-        }
-        pause();
-    }
-
-    private static void returnStudentBooking(Student student) {
-        String bookingId = readText("Enter Booking ID to return", false);
-        try {
-            Booking.returnBooking(bookingId, student.getUserId());
-            System.out.println("  [SUCCESS] Resource returned and availability restored.");
         } catch (BookingException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }

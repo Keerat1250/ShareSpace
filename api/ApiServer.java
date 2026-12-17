@@ -78,7 +78,8 @@ public class ApiServer {
         config.routes.get("/api/bookings/mine", inTurn(BookingRoutes::mine));
         config.routes.get("/api/bookings/{id}", inTurn(BookingRoutes::get));
         config.routes.post("/api/bookings/{id}/cancel", inTurn(BookingRoutes::cancel));
-        config.routes.post("/api/bookings/{id}/return", inTurn(BookingRoutes::returnItem));
+        // Both return addresses are owner-only.
+        config.routes.post("/api/bookings/{id}/return", inTurn(BookingRoutes::confirmReturn));
         config.routes.post("/api/bookings/{id}/approve", inTurn(BookingRoutes::approve));
         config.routes.post("/api/bookings/{id}/reject", inTurn(BookingRoutes::reject));
         config.routes.post("/api/bookings/{id}/payment", inTurn(BookingRoutes::recordPayment));

@@ -63,7 +63,6 @@ export const bookingApi = {
   mine: () => http.get('/bookings/mine'),
   create: (request) => http.post('/bookings', request),
   cancel: (id) => bookingAction(id, 'cancel'),
-  returnItem: (id) => bookingAction(id, 'return'),
   forOwner: () => http.get('/owner/bookings'),
   approve: (id) => bookingAction(id, 'approve'),
   reject: (id) => bookingAction(id, 'reject'),
